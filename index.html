@@ -148,7 +148,7 @@ const yHip=.88*k,yWaist=1.05*k,yChest=1.27*k,ySh=1.43*k,sh=b.s/200,cd=female?.82
 const R=(y,c,d=.72)=>[y,rx(c),rx(c)*d];
 model.add(loft([R(yHip-.08,b.p*.92),R(yHip,b.p),R(yWaist,b.w),R(yChest,b.c,cd),[ySh-.03,sh*.96,.085],[ySh+.01,sh*.8,.07],[ySh+.035,.055,.052],[ySh+.1,.045,.045]]));
 face(ySh+.19,female);
-const lv={};for(const q of PARTS[cat])lv[q]=COL[level(q,g[q]-b[q])];
+const lv={};for(const q of PARTS[cat])lv[q]=window.tint?.()||COL[level(q,g[q]-b[q])];
 const bare=cat=="skirt"||cat=="dress",kn=.47*k;
 const legCol=cat=="pants"?lv.p:bare?SKIN:PANTS;
 let end=.05;if(cat=="pants")end=Math.max(.05,yWaist-g.len/100);
@@ -196,5 +196,5 @@ $("cv").onpointermove=e=>{if(drag!==null){rot+=(e.clientX-drag)*.01;drag=e.clien
 function frame(){const w=$("cv").clientWidth,h=$("cv").clientHeight;if($("cv").width!=Math.floor(w*ren.getPixelRatio())){ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}model.rotation.y=rot;ren.render(scene,cam);requestAnimationFrame(frame)}
 fill();nav();update();frame();
 </script>
-<script type="module" src="cart.js"></script></body>
+<script type="module" src="cart.js"></script><script type="module" src="shop.js"></script></body>
 </html>
