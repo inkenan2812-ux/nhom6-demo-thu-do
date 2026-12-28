@@ -15,7 +15,7 @@ for(const x of[-1,1])ball(x*.088,y-.008,-.02,.011,.027,.017,sk);
 const c2=new THREE.Mesh(new THREE.SphereGeometry(1,32,24,0,Math.PI*2,0,Math.PI*.5),mat(hair));c2.position.set(0,y+.028,-.032);c2.scale.set(.097,.112,.092);c2.rotation.x=-.38;model.add(c2);
 ball(0,y+.005,-.052,.09,.1,.066,hair);
 if(female){ball(0,y-.07,-.065,.105,.14,.055,hair);for(const x of[-1,1])ball(x*.09,y-.05,-.03,.024,.095,.04,hair)}
-const m=myFace.mesh.clone();m.position.set(0,y,0);model.add(m);return}</script>
+myFace.hairMat.color.set(hair);const m=myFace.mesh.clone();m.position.set(0,y,0);model.add(m);return}</script>
 <script type="text/plain" id="F">
 var myFace,headY,FL,FLlib,close=false;
 const MP="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0";
@@ -41,10 +41,10 @@ const LIPS=[78,95,88,178,87,14,317,402,318,324,308,415,310,311,312,13,82,81,80,1
 const SPOTS=[50,280,101,330,205,425,151,9];
 function colorAt(ph,i){const d=ph.c.getContext("2d").getImageData(Math.max(0,ph.p[i][0]-3),Math.max(0,ph.p[i][1]-3),7,7).data;let r=0,g=0,b=0,n=d.length/4;for(let j=0;j<d.length;j+=4){r+=d[j];g+=d[j+1];b+=d[j+2]}return[r/n,g/n,b/n]}
 function tone(ph,ids){const s=[0,0,0];for(const i of ids){const c=colorAt(ph,i);c.forEach((v,j)=>s[j]+=v/ids.length)}return s}
-function build(front,sides){
+function straighten(P){const v=i=>new THREE.Vector3(P[i][0],-P[i][1],-P[i][2]),X=v(454).sub(v(234)).normalize(),U=v(10).sub(v(152)),Y=U.addScaledVector(X,-U.dot(X)).normalize(),Z=X.clone().cross(Y),o=v(234).add(v(454)).multiplyScalar(.5);P.forEach((q,i)=>{const d=v(i).sub(o);P[i]=[o.x+d.dot(X),-o.y-d.dot(Y),-o.z-d.dot(Z)]})}function build(front,sides){
 const P=front.p.map(v=>v.slice()),used=[sides.neg,sides.pos].filter(Boolean);
 if(used.length){const al=used.map(s=>align(s.p,front.p));P.forEach((v,i)=>{v[2]=front.p[i][2]*.4+al.reduce((t,a)=>t+a[i][2],0)/al.length*.6})}
-const width=Math.abs(P[454][0]-P[234][0]),cx=(P[454][0]+P[234][0])/2,cy=(P[10][1]+P[152][1])/2,k=.172/width,ez=(P[234][2]+P[454][2])/2;
+straighten(P);const width=Math.abs(P[454][0]-P[234][0]),cx=(P[454][0]+P[234][0])/2,cy=(P[10][1]+P[152][1])/2,k=.172/width,ez=(P[234][2]+P[454][2])/2;
 const pos=[],uv0=[],uv1=[],uv2=[],w=[];
 P.forEach((v,i)=>{const x=(v[0]-cx)*k;pos.push(x,-(v[1]-cy)*k-.012,-(v[2]-ez)*k+.028);
 const uv=ph=>[ph.L[i].x,1-ph.L[i].y];uv0.push(...uv(front));uv1.push(...uv(sides.neg||front));uv2.push(...uv(sides.pos||front));
@@ -69,10 +69,10 @@ const ring=[10];while(next[ring.at(-1)]!==undefined&&next[ring.at(-1)]!==10&&rin
 const bp=[],bi=[],STEP=5,n=ring.length;
 for(let j=0;j<=STEP;j++)for(const i of ring){const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2],u=j/STEP,bulge=Math.sin(u*Math.PI/2);
 const bx=x*.86,by=y*.9+.006,bz=-.035;bp.push(x+(bx-x)*u+x*.07*Math.sin(u*Math.PI),y+(by-y)*u+(y+.012)*.07*Math.sin(u*Math.PI),z+(bz-z)*(u*.55+bulge*bulge*.45))}
-for(let j=0;j<STEP;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n;bi.push(a,a+n,b,b,a+n,b+n)}
-const bg=new THREE.BufferGeometry();bg.setAttribute("position",new THREE.Float32BufferAttribute(bp,3));bg.setIndex(bi);bg.computeVertexNormals();
-const group=new THREE.Group();group.add(new THREE.Mesh(g,mat2),new THREE.Mesh(bg,new THREE.MeshStandardMaterial({color:hex,roughness:.8,side:THREE.DoubleSide})));
-return{mesh:group,skin:hex}}
+const hi=[];for(let j=0;j<STEP;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n,y=(pos[ring[i]*3+1]+pos[ring[(i+1)%n]*3+1])/2;(y>.04||(y>-.005&&j>1)?hi:bi).push(a,a+n,b,b,a+n,b+n)}
+const bg=new THREE.BufferGeometry();bg.setAttribute("position",new THREE.Float32BufferAttribute(bp,3));bg.setIndex([...bi,...hi]);bg.addGroup(0,bi.length,0);bg.addGroup(bi.length,hi.length,1);bg.computeVertexNormals();const hairMat=new THREE.MeshStandardMaterial({color:"#211a17",roughness:.75,side:THREE.DoubleSide});
+const group=new THREE.Group();group.add(new THREE.Mesh(g,mat2),new THREE.Mesh(bg,[new THREE.MeshStandardMaterial({color:hex,roughness:.8,side:THREE.DoubleSide}),hairMat]));
+return{mesh:group,skin:hex,hairMat}}
 function dots(ph){const c=$("fdots"),k=260/ph.c.width;c.width=260;c.height=Math.round(ph.c.height*k);const x=c.getContext("2d");x.drawImage(ph.c,0,0,c.width,c.height);x.fillStyle="#22d3ee";for(const q of ph.L)x.fillRect(q.x*c.width-.7,q.y*c.height-.7,1.4,1.4);c.style.display="block"}
 function look3(){if(close){const b=body(),y=headY||1.62;cam.position.set(0,y,1.05);cam.lookAt(0,y-.01,0)}else{cam.position.set(0,1.1,4.1);cam.lookAt(0,.92,0)}$("fzoom").textContent=close?"Nhìn toàn thân":"Nhìn gần"}
 $("fzoom").onclick=()=>{close=!close;look3()};
