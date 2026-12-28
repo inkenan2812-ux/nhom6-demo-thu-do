@@ -68,7 +68,7 @@ pants:[
 bd("Quần tây",Y+"bang-size-quan-tay-nu-theo-eo-mong-va-chieu-dai/","Yiyun Cloth",{w:[64,69,74,79],p:[86,91,96,101],len:[89,92,95,98]}),
 bd("Quần ống rộng","https://sakurafashion.vn/quan-ong-rong-6552.html","Sakura Fashion",{w:[67,71,75,79],p:[90,94,98,102],len:[88,89,90,91]},{wide:1})],
 skirt:[
-bd("Chân váy trên gối",DG,"DGCS",{...CV,len:[43,45,47,49]}),
+bd("Chân váy trên gối",DG,"DGCS (chiều dài rút ngắn để minh họa)",{...CV,len:[32,34,36,38]}),
 bd("Chân váy qua gối",DG,"DGCS",{...CV,len:[61,63,65,67]}),
 bd("Chân váy dài",DG,"DGCS",{...CV,len:[76,78,80,82]})],
 dress:[
@@ -172,7 +172,7 @@ shirt(b,g,lv,yWaist,female);const h=ring(hem,g.p,b.p,.74,.025);
 model.add(loft([G(yWaist,"w"),G(yHip,"p"),h],[lv.w,lv.p,lv.p]))}
 else{shirt(b,fitTee,plain,yWaist-.005,female);
 if(cat=="skirt"){const hem=yWaist-g.len/100;
-model.add(loft([ring(yWaist,g.w,b.w,.74,.004),ring(yHip,g.p,b.p,.74,.004),ring(hem,g.p,b.p,.74,.028)],[lv.w,lv.p,lv.p]))}}
+model.add(loft([ring(yWaist,g.w,b.w,.74,.004),ring(yHip,g.p,b.p,.74,.004),ring(hem,g.p,b.p,.74,.028)],[lv.w,lv.p,lv.p]));model.add(loft([ring(yWaist+.004,g.w,b.w,.74,.009),ring(yWaist-.03,g.w,b.w,.74,.011)],["#27272a","#27272a"]))}}
 }
 function update(){const x=prod();nav();$("src").innerHTML="Bảng số đo: <a href='"+x.u+"' target='_blank' rel='noopener'>"+x.by+"</a> (tham khảo)."+(cat=="top"?" Bảng không có eo, hông nên demo coi thân áo suông.":"");const b=body();$("msg").textContent="";$("why").innerHTML="";
 if(!valid(b)){$("best").textContent="-";$("alt").textContent="Không đủ dữ liệu hoặc số đo ngoài khoảng, vui lòng kiểm tra lại.";$("buy").disabled=true;model.visible=false;return}
