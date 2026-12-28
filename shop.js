@@ -29,19 +29,19 @@ const redraw=()=>{const s=$("#sizes .on"),size=s&&s.textContent;$("#prod").dispa
 function pick(box,label){const b=[...document.querySelectorAll(box+" button")].find(e=>e.textContent==label);if(b)b.click()}
 function tryOn(x){pick("#sexes",x[0]);pick("#cats",x[1]);const p=$("#prod"),o=[...p.options].find(o=>o.text==x[2]);if(!o)return false;p.value=o.value;p.dispatchEvent(new Event("input"));return true}
 const css=document.createElement("style");
-css.textContent="#shop{max-width:1100px;margin:auto;padding:12px 16px 0}#shop h2{font-size:16px;margin:10px 0 6px}.grid{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}.card{flex:0 0 150px;background:#fff;border-radius:12px;padding:10px;text-align:center;font-size:13px;display:flex;flex-direction:column;gap:6px;border:2px solid transparent}.card.sel{border-color:#1f2a44}.card img{width:100%;height:110px;object-fit:contain}.card b{min-height:32px}.card button{padding:6px}.item img{float:right;width:56px;height:68px}";
+css.textContent="#shop{max-width:1100px;margin:auto;padding:12px 16px 0}#shop h2{font-size:16px;margin:10px 0 6px}.grid{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}.card{flex:0 0 150px;background:#fff;border-radius:12px;padding:10px;text-align:center;font-size:13px;display:flex;flex-direction:column;gap:6px;border:2px solid transparent}.card.sel{border-color:#1f2a44}.card img{width:100%;height:110px;object-fit:contain}.card b{min-height:32px}.card button{padding:6px}.item img{float:right;width:56px;height:68px}.item b+div{display:none}#sexes,#cats,label:has(#prod){display:none!important}";
 document.head.appendChild(css);
 function el(tag,text,parent){const e=document.createElement(tag);if(text)e.textContent=text;parent.appendChild(e);return e}
 const shop=document.createElement("div");shop.id="shop";$("main").before(shop);
 const cards=[];
-for(const[sex,title]of[[M,"Đồ nam"],[F,"Đồ nữ"]]){el("h2",title+" (vuốt ngang để xem thêm)",shop);const g=el("div","",shop);g.className="grid";
-for(const x of LIST.filter(x=>x[0]==sex)){const c=el("div","",g);c.className="card";const img=el("img","",c);img.src=pic(x);img.alt=x[2];el("b",x[2],c);
+for(const cat of["Áo","Quần","Chân váy","Váy liền"]){el("h2",cat,shop);const g=el("div","",shop);g.className="grid";
+for(const x of LIST.filter(x=>x[1]==cat)){const c=el("div","",g);c.className="card";const img=el("img","",c);img.src=pic(x);img.alt=x[2];el("b",x[0]==F&&x[2]=="Áo thun đồng phục"?x[2]+" (dáng ôm)":x[2],c);
 el("button","Thử lên người",c).onclick=()=>{if(tryOn(x))$("main").scrollIntoView({behavior:"smooth"})};
 el("button","Thêm vào giỏ",c).onclick=e=>{if(!tryOn(x))return;const buy=$("#buy"),t=e.target;if(buy.disabled){$("main").scrollIntoView({behavior:"smooth"});return}const size=$("#sizes .on").textContent;buy.click();t.textContent="Đã thêm size "+size;setTimeout(()=>t.textContent="Thêm vào giỏ",1500)};
 cards.push([x,c])}}
 const bar=document.createElement("div");bar.style.cssText="display:flex;gap:6px;justify-content:center;margin:4px 0";$("#cv").before(bar);
 const modes=[["Màu sản phẩm",true],["Xem chật / rộng",false]].map(([text,v])=>{const b=el("button",text,bar);b.onclick=()=>{real=v;mark();redraw()};return[b,v]});
-function mark(){for(const[b,v]of modes)b.className=v==real?"on":"";const s=$("#sexes .on"),p=$("#prod").selectedOptions[0];for(const[x,c]of cards)c.classList.toggle("sel",!!s&&!!p&&x[0]==s.textContent&&x[2]==p.text)}
+window.model="nam";const now=document.createElement("b");now.style.display="block";$("#src").before(now);const who=document.createElement("div");who.style.cssText=bar.style.cssText;bar.before(who);const bodies=[["Người mẫu nam","nam",[170,92,78,94,43]],["Người mẫu nữ","nu",[160,84,66,90,37]]].map(([text,v,d])=>{const b=el("button",text,who);b.onclick=()=>{window.model=v;["h","c","w","p","s"].forEach((k,i)=>$("#"+k).value=d[i]);mark();redraw()};return[b,v]});function mark(){for(const[b,v]of bodies)b.className=v==window.model?"on":"";now.textContent="Đang thử: "+($("#prod").selectedOptions[0]?.text||"");for(const[b,v]of modes)b.className=v==real?"on":"";const s=$("#sexes .on"),p=$("#prod").selectedOptions[0];for(const[x,c]of cards)c.classList.toggle("sel",!!s&&!!p&&x[0]==s.textContent&&x[2]==p.text)}
 new MutationObserver(mark).observe($("#why"),{childList:true});
 function thumbs(){for(const it of document.querySelectorAll("#drawer .item")){if(it.querySelector("img"))continue;const x=find(it.querySelector("div").textContent.split(" · ")[0],it.querySelector("b").textContent);if(x){const i=document.createElement("img");i.src=pic(x);i.alt=x[2];it.prepend(i)}}}
 new MutationObserver(thumbs).observe($("#drawer"),{childList:true});
