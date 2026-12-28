@@ -84,7 +84,7 @@ const prod=()=>P[sex][cat][+$("prod").value];
 const garment=k=>{const g=prod().d[K.indexOf(k)];return cat=="top"?{c:g.c,w:g.c,p:g.c,s:g.s,len:g.len}:g};
 function fill(){$("prod").innerHTML=P[sex][cat].map((x,i)=>"<option value="+i+">"+x.n+"</option>").join("")}
 function tabs(id,list,cur,pick){$(id).innerHTML="";for(const v in list){const e=document.createElement("button");e.textContent=list[v];if(v==cur)e.className="on";e.onclick=()=>pick(v);$(id).appendChild(e)}}
-function nav(){tabs("sexes",{nam:"Người mẫu nam",nu:"Người mẫu nữ"},sex,v=>{if(v==sex)return;sex=v;if(!P[sex][cat])cat="top";const d=v=="nu"?[160,84,66,90,37]:[170,92,78,94,43];["h","c","w","p","s"].forEach((k,i)=>$(k).value=d[i]);pickCat(cat)});
+function nav(){tabs("sexes",{nam:"Người mẫu nam",nu:"Người mẫu nữ"},sex,v=>{if(v==sex)return;sex=v;if(!P[sex][cat])cat="top";pickCat(cat)});
 const c={};for(const k in P[sex])c[k]=CAT[k];tabs("cats",c,cat,pickCat)}
 function pickCat(v){cat=v;chosen=null;fill();nav();update()}
 const body=()=>{const b={};for(const k of["h","c","w","p","s"])b[k]=+$(k).value;return b};
@@ -143,7 +143,7 @@ const collar=new THREE.Mesh(new THREE.TorusGeometry(.064,.008,10,48),mat("#1f2a4
 const cr=G(yChest,"c",female?.84:.74);label(.06,yChest+.045,cr[2]*.97+.004);
 for(const x of[-1,1]){const x2=x*(sh+.055),y2=ySh-.2*k;model.add(limb(x*sh,ySh-.04,x2,y2,.064,.047,cols.s));ball(x*sh,ySh-.04,0,.064,.064,.064,cols.s)}}
 function draw(b){scene.remove(model);model=new THREE.Group();scene.add(model);
-const g=garment(chosen),k=b.h/170,female=sex=="nu",item=prod();
+const g=garment(chosen),k=b.h/170,female=(window.model??sex)=="nu",item=prod();
 const yHip=.88*k,yWaist=1.05*k,yChest=1.27*k,ySh=1.43*k,sh=b.s/200,cd=female?.82:.72;
 const R=(y,c,d=.72)=>[y,rx(c),rx(c)*d];
 model.add(loft([R(yHip-.08,b.p*.92),R(yHip,b.p),R(yWaist,b.w),R(yChest,b.c,cd),[ySh-.03,sh*.96,.085],[ySh+.01,sh*.8,.07],[ySh+.035,.055,.052],[ySh+.1,.045,.045]]));
