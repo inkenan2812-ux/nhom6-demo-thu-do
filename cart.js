@@ -11,7 +11,7 @@ btn.onclick=()=>drawer.classList.toggle("open");
 function save(){try{localStorage.setItem(KEY,JSON.stringify(cart))}catch(e){}render()}
 function merge(){const out=[];for(const x of cart){const y=out.find(o=>o.sex==x.sex&&o.cat==x.cat&&o.name==x.name&&o.size==x.size);if(y)y.qty+=x.qty;else out.push(x)}cart=out}
 function pick(box,label){const b=[...document.querySelectorAll(box+" button")].find(b=>b.textContent==label);if(b)b.click()}
-function tryOn(x){pick("#sexes",x.sex);pick("#cats",x.cat);const s=$("#prod"),o=[...s.options].find(o=>o.text==x.name);if(!o)return;s.value=o.value;s.dispatchEvent(new Event("input"));pick("#sizes",x.size);drawer.classList.remove("open")}
+function tryOn(x){if(!window.wear(x.sex,x.cat,x.name))return;pick("#sizes",x.size);drawer.classList.remove("open")}
 function render(){const n=cart.reduce((a,x)=>a+x.qty,0);btn.textContent="Giỏ hàng ("+n+")";drawer.innerHTML="";
 const head=el("div",undefined,drawer,"row");el("b","Giỏ hàng · "+n+" món",head);const close=el("button","Đóng",head);close.style.marginLeft="auto";close.onclick=()=>drawer.classList.remove("open");
 if(!cart.length){el("p","Giỏ hàng đang trống.",drawer);return}
