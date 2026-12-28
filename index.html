@@ -14,23 +14,25 @@ label{display:flex;justify-content:space-between;align-items:center;margin:8px 0
 input,select{width:110px;padding:6px;border:1px solid #c9ced8;border-radius:6px;font-size:14px}
 canvas{width:100%;height:520px;display:block;touch-action:none;cursor:grab}
 .sizes{display:flex;gap:6px;margin:10px 0}button{padding:8px 14px;border:1px solid #c9ced8;background:#fff;border-radius:8px;cursor:pointer}
-button.on{background:#1f2a44;color:#fff}#buy{width:100%;background:#2f7d4f;color:#fff;border:0;margin-top:10px}
+button.on{background:#1f2a44;color:#fff}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.tabs button{flex:1;padding:7px 8px}#buy{width:100%;background:#2f7d4f;color:#fff;border:0;margin-top:10px}
 .big{font-size:40px;font-weight:700;margin:4px 0}li{margin:4px 0;font-size:14px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 10px}
 small{color:#6b7280}
 </style>
 </head>
 <body>
-<header><h1>Phòng thử đồ ảo · chọn size</h1><p>Bản demo đầu tiên của Nhóm 6. Áo thun mẫu, bảng size minh họa (chưa phải số đo thật của shop).</p></header>
+<header><h1>Phòng thử đồ ảo · chọn size</h1><p>Bản demo đầu tiên của Nhóm 6. Bảng size lấy từ trang công khai để thử, chưa phải số đo của shop.</p></header>
 <main>
 <section id="form">
-<label>Mẫu<select id="sex"><option value="nam">Nam</option><option value="nu">Nữ</option></select></label>
+<div class="tabs" id="sexes"></div>
+<div class="tabs" id="cats"></div>
+<label style="display:block">Sản phẩm<select id="prod" style="width:100%;margin-top:4px"></select></label>
+<small id="src"></small>
 <label>Chiều cao (cm)<input id="h" type="number" value="170"></label>
 <label>Vòng ngực (cm)<input id="c" type="number" value="92"></label>
 <label>Vòng eo (cm)<input id="w" type="number" value="78"></label>
 <label>Vòng hông (cm)<input id="p" type="number" value="94"></label>
 <label>Rộng vai (cm)<input id="s" type="number" value="43"></label>
-<label>Form áo<select id="fit"><option value="fit">Fit</option><option value="boxy">Boxy</option><option value="over">Oversize</option></select></label>
 <small>Số đo chỉ xử lý trên máy bạn, không lưu, không gửi đi đâu.</small>
 </section>
 <section id="view"><div style="display:flex;gap:6px;justify-content:center;margin:4px 0"><button data-r="0">Mặt trước</button><button data-r="-1.5708">Bên hông</button><button data-r="3.1416">Mặt sau</button></div><canvas id="cv"></canvas><div style="text-align:center;font-size:13px">Kéo để xoay 360°<span class="dot" style="background:#e5484d"></span>Chật<span class="dot" style="background:#f59e0b"></span>Hơi chật<span class="dot" style="background:#30a46c"></span>Vừa<span class="dot" style="background:#3b82f6"></span>Rộng</div></section>
@@ -45,20 +47,58 @@ small{color:#6b7280}
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 const $=id=>document.getElementById(id);
-const SIZE={S:{c:94,w:90,p:94,s:42,len:66},M:{c:100,w:96,p:100,s:44,len:69},L:{c:106,w:102,p:106,s:46,len:72},XL:{c:112,w:108,p:112,s:48,len:74}};
-const FORM={fit:{e:0,s:0,len:0},boxy:{e:8,s:2,len:-3},over:{e:16,s:6,len:4}};
+const K=["S","M","L","XL"];
+const t=o=>K.map((k,i)=>{const r={};for(const q in o)r[q]=o[q][i];return r});
+const Y="https://yiyuncloth.com/",GAU="https://dongphucgau.vn/size-ao-thun/",BM="https://dongphucbonmua.com/size-ao-thun-nu/",DG="https://dgcs.vn/ContentCustom/size_guide.pdf",YA=Y+"bang-size-ao-thun-nam-theo-so-do-va-kieu-dang/";
+const top=(n,f,u,by,c,s,len)=>({n,f,u,by,d:t({c,s,len})});
+const bd=(n,u,by,o,x)=>Object.assign({n,u,by,body:1,d:t(o)},x);
+const DE={c:[82,86,90,94],w:[66,70,75,80],p:[83,88,93,98],s:[36,37,38,39]},CV={w:[66,70,75,80],p:[83,88,93,98]};
+const P={nam:{top:[
+top("Áo thun Regular fit","reg",YA,"Yiyun Cloth",[98,102,106,110],[42,44,46,48],[66,68,70,72]),
+top("Áo thun Slim fit","slim",YA,"Yiyun Cloth",[92,96,100,104],[40,42,44,46],[64,66,68,70]),
+top("Áo thun Oversize","over",YA,"Yiyun Cloth",[112,116,120,124],[50,52,54,56],[70,72,74,76]),
+top("Áo thun đồng phục","reg",GAU,"Đồng phục Gấu",[96,100,106,112],[41,42,44,46],[68,69,71,73])],
+pants:[
+bd("Quần tây (size 29–32)","https://www.maisononline.vn/blogs/news/size-quan-nam","Maison",{w:[75,78,81,84],p:[92,96,99,102],len:[99,100,101,102]}),
+bd("Quần jogger","https://160store.com/blogs/huong-dan-chon-size/size-quan","160STORE",{w:[74,77,80,84],p:[99,104,109,114],len:[98.5,100,101.5,103]},{slimleg:1})]},
+nu:{top:[
+top("Áo thun đồng phục","slim",GAU,"Đồng phục Gấu",[82,86,90,94],[35,36,37,38],[59,60,62,64]),
+top("Áo thun dáng rộng","reg",BM,"Đồng phục Bốn Mùa",[96,100,104,108],[40,42,44,46],[66,70,72,73])],
+pants:[
+bd("Quần tây",Y+"bang-size-quan-tay-nu-theo-eo-mong-va-chieu-dai/","Yiyun Cloth",{w:[64,69,74,79],p:[86,91,96,101],len:[89,92,95,98]}),
+bd("Quần ống rộng","https://sakurafashion.vn/quan-ong-rong-6552.html","Sakura Fashion",{w:[67,71,75,79],p:[90,94,98,102],len:[88,89,90,91]},{wide:1})],
+skirt:[
+bd("Chân váy trên gối",DG,"DGCS",{...CV,len:[43,45,47,49]}),
+bd("Chân váy qua gối",DG,"DGCS",{...CV,len:[61,63,65,67]}),
+bd("Chân váy dài",DG,"DGCS",{...CV,len:[76,78,80,82]})],
+dress:[
+bd("Đầm trên gối",DG,"DGCS",{...DE,len:[93,95,97,99]}),
+bd("Đầm qua gối",DG,"DGCS",{...DE,len:[108,110,112,114]}),
+bd("Đầm ngắn","https://format.vn/huong-dan-chon-size","FORMAT",{c:[84,88,92,96],w:[66,70,74,78],p:[82,86,90,94],s:[35,36,37,38],len:[88,90,92,94]})]}};
+const CAT={top:"Áo",pants:"Quần",skirt:"Chân váy",dress:"Váy liền"},PARTS={top:["c","w","p","s"],pants:["w","p"],skirt:["w","p"],dress:["c","w","p","s"]},KEY={top:["c","s"],pants:["w","p"],skirt:["w","p"],dress:["c","w","p"]};
+const FORM={slim:{e:-3,s:-1},reg:{e:0,s:0},over:{e:16,s:7}};
+let sex="nam",cat="top";
 const NAME={c:"Ngực",w:"Eo",p:"Hông",s:"Vai"};
 let chosen=null,best=null;
-const garment=k=>{const g=SIZE[k],f=FORM[$("fit").value];return{c:g.c+f.e,w:g.w+f.e,p:g.p+f.e,s:g.s+f.s,len:g.len+f.len}};
+const prod=()=>P[sex][cat][+$("prod").value];
+const garment=k=>{const g=prod().d[K.indexOf(k)];return cat=="top"?{c:g.c,w:g.c,p:g.c,s:g.s,len:g.len}:g};
+function fill(){$("prod").innerHTML=P[sex][cat].map((x,i)=>"<option value="+i+">"+x.n+"</option>").join("")}
+function tabs(id,list,cur,pick){$(id).innerHTML="";for(const v in list){const e=document.createElement("button");e.textContent=list[v];if(v==cur)e.className="on";e.onclick=()=>pick(v);$(id).appendChild(e)}}
+function nav(){tabs("sexes",{nam:"Người mẫu nam",nu:"Người mẫu nữ"},sex,v=>{if(v==sex)return;sex=v;if(!P[sex][cat])cat="top";const d=v=="nu"?[160,84,66,90,37]:[170,92,78,94,43];["h","c","w","p","s"].forEach((k,i)=>$(k).value=d[i]);pickCat(cat)});
+const c={};for(const k in P[sex])c[k]=CAT[k];tabs("cats",c,cat,pickCat)}
+function pickCat(v){cat=v;chosen=null;fill();nav();update()}
 const body=()=>{const b={};for(const k of["h","c","w","p","s"])b[k]=+$(k).value;return b};
 const valid=b=>b.h>=130&&b.h<=210&&b.c>=60&&b.c<=150&&b.w>=50&&b.w<=150&&b.p>=60&&b.p<=160&&b.s>=30&&b.s<=60;
-function level(part,ease){const f=FORM[$("fit").value];const x=ease-(part=="s"?f.s:f.e);
+function level(part,ease){
+if(prod().body)return ease<-5?0:ease<-2.5?1:ease<=4?2:3;
+const x=ease-(part=="s"?FORM[prod().f].s:FORM[prod().f].e);
 if(part=="s")return x<-2?0:x<-.5?1:x<=3?2:3;
 return x<0?0:x<3?1:x<=14?2:3}
 const COL=["#e5484d","#f59e0b","#30a46c","#3b82f6"],TXT=["chật","hơi chật","vừa","rộng"];
-function score(k,b){const g=garment(k),f=FORM[$("fit").value];let t=0;
-for(const [part,weight,aim] of[["c",3,8],["s",3,1],["w",1,10],["p",1,7]]){const d=g[part]-b[part]-(part=="s"?f.s:f.e)-aim;t+=weight*Math.abs(d)*(d<0?2:1)}
-return t}
+const W={c:3,s:2,w:2,p:2},AIM={c:8,s:1,w:10,p:7};
+function score(k,b){const g=garment(k),x=prod();let v=KEY[cat].every(q=>level(q,g[q]-b[q])>0)?0:1000;
+for(const q of x.body?PARTS[cat]:PARTS.top){const d=x.body?g[q]-b[q]:g[q]-b[q]-(q=="s"?FORM[x.f].s:FORM[x.f].e)-AIM[q];v+=(x.body?W[q]:q=="c"||q=="s"?3:1)*Math.abs(d)*(d<0?2:1)}
+return v}
 const ren=new THREE.WebGLRenderer({canvas:$("cv"),antialias:true,alpha:true});
 ren.setPixelRatio(Math.min(devicePixelRatio,2));
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.1,20);
@@ -91,47 +131,62 @@ ball(0,y,-.03,.094,.1,.082,hair);
 if(female){ball(0,y-.07,-.055,.105,.14,.055,hair);for(const x of[-1,1])ball(x*.088,y-.045,-.012,.026,.095,.045,hair)}}
 function label(x,y,z){const c=document.createElement("canvas");c.width=256;c.height=96;const t=c.getContext("2d");t.fillStyle="#fff";t.fillRect(0,0,256,96);t.fillStyle="#1f2a44";t.font="bold 54px sans-serif";t.textAlign="center";t.textBaseline="middle";t.fillText("NHÓM 6",128,50);
 const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(.11,.042),new THREE.MeshBasicMaterial({map:tx}));m.position.set(x,y,z);m.rotation.y=.28;model.add(m)}
+const pad=.012,TEE="#dfe3ea";
+function ring(y,girth,bodyGirth,d=.74,extra=0){const r=Math.max(rx(girth),rx(bodyGirth)+pad)+extra;return[y,r,r*d]}
+function shirt(b,g,cols,hem,female){const k=b.h/170,yWaist=1.05*k,yChest=1.27*k,ySh=1.43*k,sh=b.s/200;
+const top=Math.max(g.s/200,sh+pad),G=(y,q,d)=>ring(y,g[q],b[q],d);
+const rings=[[ySh+.042,.064,.062],[ySh+.022,top*.82,.085],[ySh-.02,top,.102],G(yChest,"c",female?.84:.74),G(yWaist,"w")];
+const cs=[cols.s,cols.s,cols.s,cols.c,cols.w];
+if(hem<yWaist-.04){rings.push(G(Math.max(hem,.88*k),"p"));cs.push(cols.p);if(hem<.86*k){rings.push(G(hem,"p",.74));cs.push(cols.p)}}
+model.add(loft(rings,cs));
+const collar=new THREE.Mesh(new THREE.TorusGeometry(.064,.008,10,48),mat("#1f2a44"));collar.position.set(0,ySh+.042,.002);collar.rotation.x=Math.PI/2+.2;model.add(collar);
+const cr=G(yChest,"c",female?.84:.74);label(.06,yChest+.045,cr[2]*.97+.004);
+for(const x of[-1,1]){const x2=x*(sh+.055),y2=ySh-.2*k;model.add(limb(x*sh,ySh-.04,x2,y2,.064,.047,cols.s));ball(x*sh,ySh-.04,0,.064,.064,.064,cols.s)}}
 function draw(b){scene.remove(model);model=new THREE.Group();scene.add(model);
-const g=garment(chosen),k=b.h/170,female=$("sex").value=="nu";
+const g=garment(chosen),k=b.h/170,female=sex=="nu",item=prod();
 const yHip=.88*k,yWaist=1.05*k,yChest=1.27*k,ySh=1.43*k,sh=b.s/200,cd=female?.82:.72;
 const R=(y,c,d=.72)=>[y,rx(c),rx(c)*d];
 model.add(loft([R(yHip-.08,b.p*.92),R(yHip,b.p),R(yWaist,b.w),R(yChest,b.c,cd),[ySh-.03,sh*.96,.085],[ySh+.01,sh*.8,.07],[ySh+.035,.055,.052],[ySh+.1,.045,.045]]));
-model.add(loft([[yHip-.12,rx(b.p)*.55,rx(b.p)*.45],[yHip-.06,rx(b.p)+.002,rx(b.p)*.73],[yHip,rx(b.p)+.005,rx(b.p)*.74],[yWaist-.04,rx(b.w)+.006,rx(b.w)*.74]],[PANTS,PANTS,PANTS,PANTS]));
 face(ySh+.19,female);
+const lv={};for(const q of PARTS[cat])lv[q]=COL[level(q,g[q]-b[q])];
+const bare=cat=="skirt"||cat=="dress",kn=.47*k;
+const legCol=cat=="pants"?lv.p:bare?SKIN:PANTS;
+let end=.05;if(cat=="pants")end=Math.max(.05,yWaist-g.len/100);
+if(!bare){const c=legCol,wc=cat=="pants"?lv.w:PANTS;model.add(loft([[yHip-.12,rx(b.p)*.55,rx(b.p)*.45],ring(yHip-.06,cat=="pants"?g.p:b.p,b.p,.73,-.006),ring(yHip,cat=="pants"?g.p:b.p,b.p),ring(yWaist+.012,cat=="pants"?g.w:b.w,b.w,.74,-.003)],[c,c,c,wc]))}
 for(const x of[-1,1]){
-const hx=x*rx(b.p)*.52,kn=.47*k;
-model.add(limb(hx,yHip-.04,x*.092,kn,rx(b.p)*.47,.052,PANTS));ball(x*.092,kn,0,.052,.052,.052,PANTS);
-model.add(limb(x*.092,kn,x*.096,.05,.052,.036,PANTS));
+const hx=x*rx(b.p)*.52;
+if(cat=="pants"){const rk=item.wide?.085:item.slimleg?.058:.066,re=item.wide?.092:item.slimleg?.042:.055;
+model.add(limb(x*.092,kn,x*.097,end,.052,.036,SKIN));
+model.add(limb(hx,yHip-.04,x*.095,kn,rx(b.p)*.5,rk,lv.p));model.add(limb(x*.095,kn,x*(item.wide?.11:.097),end,rk,re,lv.p))}
+else{const c=bare?SKIN:PANTS;model.add(limb(hx,yHip-.04,x*.092,kn,rx(b.p)*.47,.052,c));ball(x*.092,kn,0,.052,.052,.052,c);model.add(limb(x*.092,kn,x*.096,.05,.052,.036,c))}
 ball(x*.097,.035,.035,.052,.037,.105,SHOE);
 const ex=x*(sh+.085),ey=1.12*k,hx2=x*(sh+.13),hy=.86*k;
 ball(x*sh,ySh-.045,0,.05,.05,.05,SKIN);
 model.add(limb(x*sh,ySh-.045,ex,ey,.044,.032,SKIN));ball(ex,ey,0,.032,.032,.032,SKIN);
 model.add(limb(ex,ey,hx2,hy,.031,.023,SKIN));
 ball(hx2+x*.006,hy-.045,0,.024,.055,.034,SKIN);ball(hx2-x*.012,hy-.03,.025,.011,.028,.011,SKIN)}
-const lv={};for(const q of["c","w","p","s"])lv[q]=level(q,g[q]-b[q]);
-const hem=ySh+.02-g.len/100*k,pad=.012;
-const G=(y,q,d=.74)=>{const r=Math.max(rx(g[q]),rx(b[q])+pad);return[y,r,r*d]};
-const top=Math.max(g.s/200,sh+pad);
-const rings=[[ySh+.042,.064,.062],[ySh+.022,top*.82,.085],[ySh-.02,top,.102],G(yChest,"c",female?.84:.74),G(yWaist,"w")];
-const cols=[COL[lv.s],COL[lv.s],COL[lv.s],COL[lv.c],COL[lv.w]];
-if(hem<yWaist-.04){rings.push(G(hem,"p"));cols.push(COL[lv.p])}
-model.add(loft(rings,cols));
-const collar=new THREE.Mesh(new THREE.TorusGeometry(.064,.008,10,48),mat("#1f2a44"));collar.position.set(0,ySh+.042,.002);collar.rotation.x=Math.PI/2+.2;model.add(collar);
-const cr=G(yChest,"c",female?.84:.74);label(.06,yChest+.045,cr[2]*.97+.004);
-for(const x of[-1,1]){const x2=x*(sh+.055),y2=ySh-.2*k;model.add(limb(x*sh,ySh-.04,x2,y2,.064,.047,COL[lv.s]));ball(x*sh,ySh-.04,0,.064,.064,.064,COL[lv.s])}
+const plain={c:TEE,w:TEE,p:TEE,s:TEE},fitTee={c:b.c+3,w:b.w+3,p:b.p+3,s:b.s};
+if(cat=="top")shirt(b,g,lv,ySh+.02-g.len/100,female);
+else if(cat=="dress"){const hem=ySh+.02-g.len/100,G=(y,q,d)=>ring(y,g[q],b[q],d);
+shirt(b,g,lv,yWaist,female);const h=ring(hem,g.p,b.p,.74,.025);
+model.add(loft([G(yWaist,"w"),G(yHip,"p"),h],[lv.w,lv.p,lv.p]))}
+else{shirt(b,fitTee,plain,yWaist-.005,female);
+if(cat=="skirt"){const hem=yWaist-g.len/100;
+model.add(loft([ring(yWaist,g.w,b.w,.74,.004),ring(yHip,g.p,b.p,.74,.004),ring(hem,g.p,b.p,.74,.028)],[lv.w,lv.p,lv.p]))}}
 }
-function update(){const b=body();$("msg").textContent="";$("why").innerHTML="";
+function update(){const x=prod();nav();$("src").innerHTML="Bảng số đo: <a href='"+x.u+"' target='_blank' rel='noopener'>"+x.by+"</a> (tham khảo)."+(cat=="top"?" Bảng không có eo, hông nên demo coi thân áo suông.":"");const b=body();$("msg").textContent="";$("why").innerHTML="";
 if(!valid(b)){$("best").textContent="-";$("alt").textContent="Không đủ dữ liệu hoặc số đo ngoài khoảng, vui lòng kiểm tra lại.";$("buy").disabled=true;model.visible=false;return}
-const order=Object.keys(SIZE).sort((x,y)=>score(x,b)-score(y,b));best=order[0];if(!chosen)chosen=best;
-const fits=k=>["c","s"].every(q=>level(q,garment(k)[q]-b[q])>0);
-const none=!Object.keys(SIZE).some(fits);
+const order=[...K].sort((x,y)=>score(x,b)-score(y,b));best=order[0];if(!chosen)chosen=best;
+const fits=k=>KEY[cat].every(q=>level(q,garment(k)[q]-b[q])>0);
+const none=!K.some(fits);
 $("best").textContent=none?"Không có":best;
 $("alt").textContent=none?"Không size nào vừa với số đo này.":"Size thay thế: "+order[1];
 $("buy").disabled=none;
-$("sizes").innerHTML="";for(const k in SIZE){const t=document.createElement("button");t.textContent=k;if(k==chosen)t.className="on";t.onclick=()=>{chosen=k;update()};$("sizes").appendChild(t)}
-const g=garment(chosen);for(const q of["c","w","p","s"]){const e=g[q]-b[q];const li=document.createElement("li");li.innerHTML="<b style='color:"+COL[level(q,e)]+"'>"+NAME[q]+": "+TXT[level(q,e)]+"</b> (áo "+g[q]+" cm, bạn "+b[q]+" cm, chênh "+(e>0?"+":"")+e+")";$("why").appendChild(li)}
+$("sizes").innerHTML="";for(const k of K){const t=document.createElement("button");t.textContent=k;if(k==chosen)t.className="on";t.onclick=()=>{chosen=k;update()};$("sizes").appendChild(t)}
+const g=garment(chosen);for(const q of PARTS[cat]){const e=g[q]-b[q],l=level(q,e);const li=document.createElement("li");li.innerHTML="<b style='color:"+COL[l]+"'>"+NAME[q]+": "+TXT[l]+"</b> "+(x.body?"(size này cho khoảng "+g[q]+" cm, bạn "+b[q]+" cm)":"(áo "+g[q]+" cm, bạn "+b[q]+" cm, chênh "+(e>0?"+":"")+e+")");$("why").appendChild(li)}
+const li=document.createElement("li");li.textContent="Dài "+(cat=="top"?"áo":cat=="pants"?"quần":cat=="skirt"?"váy":"đầm")+": "+g.len+" cm";$("why").appendChild(li);
 draw(b)}
-document.querySelectorAll("#form input,#form select").forEach(el=>el.oninput=()=>{chosen=null;if(el.id=="sex"){const v=el.value=="nu"?[160,84,66,90,37]:[170,92,78,94,43];["h","c","w","p","s"].forEach((k,i)=>$(k).value=v[i])}update()});
+document.querySelectorAll("#form input,#form select").forEach(el=>el.oninput=()=>{chosen=null;update()});
 $("buy").onclick=()=>$("msg").textContent="Đã thêm size "+chosen+" vào giỏ (demo).";
 let rot=.3,drag=null;
 document.querySelectorAll("[data-r]").forEach(t=>t.onclick=()=>rot=+t.dataset.r);
@@ -139,7 +194,7 @@ $("cv").onpointerdown=e=>{drag=e.clientX;$("cv").setPointerCapture(e.pointerId)}
 $("cv").onpointerup=()=>drag=null;
 $("cv").onpointermove=e=>{if(drag!==null){rot+=(e.clientX-drag)*.01;drag=e.clientX}};
 function frame(){const w=$("cv").clientWidth,h=$("cv").clientHeight;if($("cv").width!=Math.floor(w*ren.getPixelRatio())){ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}model.rotation.y=rot;ren.render(scene,cam);requestAnimationFrame(frame)}
-update();frame();
+fill();nav();update();frame();
 </script>
 </body>
 </html>
