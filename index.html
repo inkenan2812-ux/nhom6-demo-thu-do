@@ -196,5 +196,5 @@ $("cv").onpointermove=e=>{if(drag!==null){rot+=(e.clientX-drag)*.01;drag=e.clien
 function frame(){const w=$("cv").clientWidth,h=$("cv").clientHeight;if($("cv").width!=Math.floor(w*ren.getPixelRatio())){ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}model.rotation.y=rot;ren.render(scene,cam);requestAnimationFrame(frame)}
 fill();nav();update();frame();
 </script>
-</body>
+<script type="module" src="cart.js"></script></body>
 </html>
