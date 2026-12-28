@@ -1,0 +1,103 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Thử gắn mặt thật · Nhóm 6</title>
+<body>Đang tải…
+<template id="P"><div style="border:1px dashed #9aa3b2;border-radius:10px;padding:10px;margin-bottom:8px;font-size:13px">
+<b style="font-size:14px">Khuôn mặt của bạn (thử nghiệm)</b>
+<div style="margin:6px 0">1. Ảnh chính diện (bắt buộc)<input id="f0" type="file" accept="image/*" style="width:100%;border:0;padding:4px 0"></div>
+<div style="margin:6px 0">2. Ảnh nghiêng một bên<input id="f1" type="file" accept="image/*" style="width:100%;border:0;padding:4px 0"></div>
+<div style="margin:6px 0">3. Ảnh nghiêng bên còn lại<input id="f2" type="file" accept="image/*" style="width:100%;border:0;padding:4px 0"></div>
+<button id="fgo">Dựng mặt</button> <button id="fclr">Bỏ mặt</button> <button id="fzoom">Nhìn gần</button>
+<p id="fmsg" style="margin:6px 0;color:#1f2a44"></p>
+<canvas id="fdots" style="height:auto;width:130px;display:none;border-radius:6px;cursor:default"></canvas>
+<small style="display:block">Nghiêng khoảng 30–45°, đủ sáng, không đeo kính, vén tóc khỏi trán. Ảnh chỉ xử lý trên máy bạn, không gửi đi đâu.</small></div></template>
+<script type="text/plain" id="H">function face(y,female){const hair=female?"#3b241b":"#211a17";headY=y;
+if(myFace){const sk=myFace.skin;ball(0,y+.004,-.028,.084,.112,.074,sk);
+for(const x of[-1,1])ball(x*.088,y-.008,-.02,.011,.027,.017,sk);
+const c2=new THREE.Mesh(new THREE.SphereGeometry(1,32,24,0,Math.PI*2,0,Math.PI*.5),mat(hair));c2.position.set(0,y+.028,-.032);c2.scale.set(.097,.112,.092);c2.rotation.x=-.38;model.add(c2);
+ball(0,y+.005,-.052,.09,.1,.066,hair);
+if(female){ball(0,y-.07,-.065,.105,.14,.055,hair);for(const x of[-1,1])ball(x*.09,y-.05,-.03,.024,.095,.04,hair)}
+const m=myFace.mesh.clone();m.position.set(0,y,0);model.add(m);return}</script>
+<script type="text/plain" id="F">
+var myFace,headY,FL,FLlib,close=false;
+const MP="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0";
+const MODEL="https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+async function landmarker(){if(FL)return FL;FLlib=await import(MP+"/vision_bundle.mjs");
+const files=await FLlib.FilesetResolver.forVisionTasks(MP+"/wasm");
+return FL=await FLlib.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL},runningMode:"IMAGE",numFaces:1})}
+async function read(file){const bm=await createImageBitmap(file,{imageOrientation:"from-image"});
+const k=Math.min(1,1024/Math.max(bm.width,bm.height)),c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+c.getContext("2d").drawImage(bm,0,0,c.width,c.height);
+const r=(await landmarker()).detect(c);if(!r.faceLandmarks.length)return null;
+const L=r.faceLandmarks[0],p=L.map(q=>[q.x*c.width,q.y*c.height,q.z*c.width]);
+const mid=(p[234][0]+p[454][0])/2,turn=(p[1][0]-mid)/Math.abs(p[454][0]-p[234][0]);
+return{c,L,p,turn}}
+function align(src,dst){const mean=a=>a.reduce((s,v)=>[s[0]+v[0]/a.length,s[1]+v[1]/a.length,s[2]+v[2]/a.length],[0,0,0]);
+const ms=mean(src),md=mean(dst),H=new THREE.Matrix3(),h=[0,0,0,0,0,0,0,0,0];let ns=0,nd=0;
+src.forEach((v,i)=>{const a=v.map((x,j)=>x-ms[j]),b=dst[i].map((x,j)=>x-md[j]);for(let r=0;r<3;r++)for(let c=0;c<3;c++)h[r*3+c]+=b[r]*a[c];ns+=a[0]**2+a[1]**2+a[2]**2;nd+=b[0]**2+b[1]**2+b[2]**2});
+const n=Math.hypot(...h);let R=H.set(...h.map(x=>x/n*1.7320508));
+for(let i=0;i<30;i++){const T=R.clone().invert().transpose();R.elements=R.elements.map((x,j)=>(x+T.elements[j])/2)}
+const k=Math.sqrt(nd/ns);return src.map(v=>{const q=new THREE.Vector3(v[0]-ms[0],v[1]-ms[1],v[2]-ms[2]).applyMatrix3(R).multiplyScalar(k);return[q.x+md[0],q.y+md[1],q.z+md[2]]})}
+const EYE_R=[33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246],EYE_L=[263,249,390,373,374,380,381,382,362,398,384,385,386,387,388,466];
+const LIPS=[78,95,88,178,87,14,317,402,318,324,308,415,310,311,312,13,82,81,80,191];
+const SPOTS=[50,280,101,330,205,425,151,9];
+function colorAt(ph,i){const d=ph.c.getContext("2d").getImageData(Math.max(0,ph.p[i][0]-3),Math.max(0,ph.p[i][1]-3),7,7).data;let r=0,g=0,b=0,n=d.length/4;for(let j=0;j<d.length;j+=4){r+=d[j];g+=d[j+1];b+=d[j+2]}return[r/n,g/n,b/n]}
+function tone(ph,ids){const s=[0,0,0];for(const i of ids){const c=colorAt(ph,i);c.forEach((v,j)=>s[j]+=v/ids.length)}return s}
+function build(front,sides){
+const P=front.p.map(v=>v.slice()),used=[sides.neg,sides.pos].filter(Boolean);
+if(used.length){const al=used.map(s=>align(s.p,front.p));P.forEach((v,i)=>{v[2]=front.p[i][2]*.4+al.reduce((t,a)=>t+a[i][2],0)/al.length*.6})}
+const width=Math.abs(P[454][0]-P[234][0]),cx=(P[454][0]+P[234][0])/2,cy=(P[10][1]+P[152][1])/2,k=.172/width,ez=(P[234][2]+P[454][2])/2;
+const pos=[],uv0=[],uv1=[],uv2=[],w=[];
+P.forEach((v,i)=>{const x=(v[0]-cx)*k;pos.push(x,-(v[1]-cy)*k-.012,-(v[2]-ez)*k+.028);
+const uv=ph=>[ph.L[i].x,1-ph.L[i].y];uv0.push(...uv(front));uv1.push(...uv(sides.neg||front));uv2.push(...uv(sides.pos||front));
+const t=(v[0]-cx)/(width/2),ss=a=>{const u=Math.min(1,Math.max(0,(a-.35)/.4));return u*u*(3-2*u)};
+w.push(sides.neg?ss(-t):0,sides.pos?ss(t):0)});
+const T=FLlib.FaceLandmarker.FACE_LANDMARKS_TESSELATION,idx=[];
+for(let i=0;i+2<T.length;i+=3){const s=new Set([T[i].start,T[i].end,T[i+1].start,T[i+1].end,T[i+2].start,T[i+2].end]);if(s.size==3)idx.push(...s)}
+for(const[ring,c]of[[EYE_R,468],[EYE_L,473]]){ring.forEach((a,i)=>idx.push(c,a,ring[(i+1)%ring.length]));pos[c*3+2]=ring.reduce((t,a)=>t+pos[a*3+2]/ring.length,0)+.002}
+for(let i=1;i<LIPS.length-1;i++)idx.push(LIPS[0],LIPS[i],LIPS[i+1]);
+const g=new THREE.BufferGeometry(),attr=(n,a,s)=>g.setAttribute(n,new THREE.Float32BufferAttribute(a,s));
+attr("position",pos,3);attr("uv",uv0,2);attr("uvA",uv1,2);attr("uvB",uv2,2);attr("mixw",w,2);g.setIndex(idx);
+const tex=ph=>{const t=new THREE.CanvasTexture(ph.c);t.anisotropy=8;return t};
+const base=tone(front,SPOTS),gain=ph=>{if(!ph)return new THREE.Vector3(1,1,1);const s=tone(ph,ph===sides.neg?[50,101,205,151,9]:[280,330,425,151,9]),f=tone(front,ph===sides.neg?[50,101,205,151,9]:[280,330,425,151,9]);return new THREE.Vector3(...f.map((v,j)=>Math.min(1.35,Math.max(.75,v/Math.max(1,s[j])))))};
+const oval=new Set();for(const e of FLlib.FaceLandmarker.FACE_LANDMARKS_FACE_OVAL)oval.add(e.start);
+attr("edge",P.map((v,i)=>oval.has(i)?1:0),1);
+const mat2=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{a:{value:tex(front)},b:{value:tex(sides.neg||front)},c:{value:tex(sides.pos||front)},gb:{value:gain(sides.neg)},gc:{value:gain(sides.pos)},skin:{value:new THREE.Vector3(...base.map(v=>v/255))}},
+vertexShader:"attribute vec2 uvA,uvB,mixw;attribute float edge;varying vec2 u0,u1,u2,m;varying float e;void main(){u0=uv;u1=uvA;u2=uvB;m=mixw;e=edge;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+fragmentShader:"uniform sampler2D a,b,c;uniform vec3 gb,gc,skin;varying vec2 u0,u1,u2,m;varying float e;void main(){vec3 col=texture2D(a,u0).rgb;col=mix(col,texture2D(b,u1).rgb*gb,m.x);col=mix(col,texture2D(c,u2).rgb*gc,m.y);col=mix(col,skin,smoothstep(.15,1.,e));gl_FragColor=vec4(col,1.);}"});
+const hex="#"+base.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
+const next={};for(const e of FLlib.FaceLandmarker.FACE_LANDMARKS_FACE_OVAL)next[e.start]=e.end;
+const ring=[10];while(next[ring.at(-1)]!==undefined&&next[ring.at(-1)]!==10&&ring.length<60)ring.push(next[ring.at(-1)]);
+const bp=[],bi=[],STEP=5,n=ring.length;
+for(let j=0;j<=STEP;j++)for(const i of ring){const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2],u=j/STEP,bulge=Math.sin(u*Math.PI/2);
+const bx=x*.86,by=y*.9+.006,bz=-.035;bp.push(x+(bx-x)*u+x*.07*Math.sin(u*Math.PI),y+(by-y)*u+(y+.012)*.07*Math.sin(u*Math.PI),z+(bz-z)*(u*.55+bulge*bulge*.45))}
+for(let j=0;j<STEP;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n;bi.push(a,a+n,b,b,a+n,b+n)}
+const bg=new THREE.BufferGeometry();bg.setAttribute("position",new THREE.Float32BufferAttribute(bp,3));bg.setIndex(bi);bg.computeVertexNormals();
+const group=new THREE.Group();group.add(new THREE.Mesh(g,mat2),new THREE.Mesh(bg,new THREE.MeshStandardMaterial({color:hex,roughness:.8,side:THREE.DoubleSide})));
+return{mesh:group,skin:hex}}
+function dots(ph){const c=$("fdots"),k=260/ph.c.width;c.width=260;c.height=Math.round(ph.c.height*k);const x=c.getContext("2d");x.drawImage(ph.c,0,0,c.width,c.height);x.fillStyle="#22d3ee";for(const q of ph.L)x.fillRect(q.x*c.width-.7,q.y*c.height-.7,1.4,1.4);c.style.display="block"}
+function look3(){if(close){const b=body(),y=headY||1.62;cam.position.set(0,y,1.05);cam.lookAt(0,y-.01,0)}else{cam.position.set(0,1.1,4.1);cam.lookAt(0,.92,0)}$("fzoom").textContent=close?"Nhìn toàn thân":"Nhìn gần"}
+$("fzoom").onclick=()=>{close=!close;look3()};
+$("fclr").onclick=()=>{myFace=null;close=false;look3();for(const i of["f0","f1","f2"])$(i).value="";$("fdots").style.display="none";$("fmsg").textContent="";update()};
+$("fgo").onclick=async()=>{const say=t=>$("fmsg").textContent=t,files=["f0","f1","f2"].map(i=>$(i).files[0]);
+if(!files[0])return say("Hãy chọn ảnh chính diện trước.");
+$("fgo").disabled=true;say("Đang tải bộ nhận diện (lần đầu hơi lâu)…");
+try{await landmarker();say("Đang chấm điểm trên ảnh…");
+const front=await read(files[0]);if(!front)return say("Không thấy khuôn mặt trong ảnh chính diện.");
+const notes=[],sides={};if(Math.abs(front.turn)>.12)notes.push("ảnh chính diện hơi lệch, nên chụp thẳng hơn");
+for(let n=1;n<3;n++){if(!files[n])continue;const s=await read(files[n]);
+if(!s){notes.push("ảnh "+(n+1)+" không nhận ra mặt, đã bỏ qua");continue}
+if(Math.abs(s.turn)<.08){notes.push("ảnh "+(n+1)+" gần như chính diện, đã bỏ qua");continue}
+const side=s.turn>0?"neg":"pos";if(sides[side]){notes.push("hai ảnh nghiêng cùng một bên, chỉ dùng một ảnh");continue}sides[side]=s}
+myFace=build(front,sides);dots(front);close=true;update();look3();
+say("Xong: dùng "+(1+Object.keys(sides).length)+" ảnh, "+front.L.length+" điểm."+(notes.length?" Lưu ý: "+notes.join("; ")+".":""))}
+catch(err){console.error(err);say("Không dựng được mặt: "+(err.message||err))}
+finally{$("fgo").disabled=false}};
+</script>
+<script>
+(async()=>{const g=i=>document.getElementById(i);let s=await(await fetch("index.html",{cache:"no-store"})).text();
+const rep=(a,b)=>{if(!s.includes(a))throw Error("Trang gốc đã đổi: "+a);s=s.replace(a,()=>b)};
+rep("Phòng thử đồ ảo · Demo Nhóm 6","Thử gắn mặt thật · Nhóm 6");
+rep('<div class="tabs" id="sexes">',g("P").innerHTML+'<div class="tabs" id="sexes">');
+rep('function face(y,female){const hair=female?"#3b241b":"#211a17";',g("H").textContent);
+const end="</scr"+"ipt>";rep(end+'\n<scr'+'ipt type="module" src="cart.js',g("F").textContent+end+'\n<scr'+'ipt type="module" src="cart.js');
+document.open();document.write(s);document.close()})().catch(e=>document.body.textContent=e.message);
+</script>
