@@ -103,7 +103,7 @@ for(let i=0;i+2<T.length;i+=3){const s=new Set([T[i].start,T[i].end,T[i+1].start
 const phs=[front,sides.neg,sides.pos].filter(Boolean),fit=setNose(phs,reconstruct(phs,tri,FOC),tri,sides.extra),raw=fit.X.map(v=>v.slice());
 /* tròng mắt: đặt trên tia nhìn của ảnh chính diện, ngang mặt mí */
 for(const[r,c]of[[EYE_R,468],[EYE_L,473]]){const z=r.reduce((t,a)=>t+raw[a][2]/r.length,0);for(let i=c;i<c+5;i++){const f=FOC*Math.max(front.c.width,front.c.height),D=-fit.cam[0].t[2]-z;raw[i]=[(front.p[i][0]-front.c.width/2)/f*D,-(front.p[i][1]-front.c.height/2)/f*D,z+.004]}}
-let P=straighten(raw);const k=FW/(P[454][0]-P[234][0]),my=(P[10][1]+P[152][1])/2;
+/* mắt lấy trọn từ ảnh nhìn thẳng: khi quay đầu tròng mắt liếc theo camera nên không được trộn ảnh nghiêng vào */const eyeW=raw.map(()=>0);for(const[r,c]of[[EYE_R,468],[EYE_L,473]]){const m=[0,1].map(j=>r.reduce((t,a)=>t+raw[a][j]/r.length,0)),h=Math.hypot(raw[r[0]][0]-raw[r[8]][0],raw[r[0]][1]-raw[r[8]][1])/2;raw.forEach((v,i)=>{eyeW[i]=Math.max(eyeW[i],1-sm(1.3,2.2,Math.hypot((v[0]-m[0])/h,(v[1]-m[1])/h/.8)))})}raw.forEach((v,i)=>{const w=eyeW[i];if(!w)return;const f=FOC*Math.max(front.c.width,front.c.height),D=-fit.cam[0].t[2]-v[2];v[0]+=((front.p[i][0]-front.c.width/2)/f*D-v[0])*w;v[1]+=(-(front.p[i][1]-front.c.height/2)/f*D-v[1])*w});let P=straighten(raw);const k=FW/(P[454][0]-P[234][0]),my=(P[10][1]+P[152][1])/2;
 P=P.map(v=>[v[0]*k,(v[1]-my)*k-.008,v[2]*k+EARZ]);
 const A=FLlib.FaceLandmarker,next={};for(const e of A.FACE_LANDMARKS_FACE_OVAL)next[e.start]=e.end;
 const ring=[10];while(next[ring.at(-1)]!==undefined&&next[ring.at(-1)]!==10&&ring.length<60)ring.push(next[ring.at(-1)]);
@@ -113,54 +113,54 @@ const nbr=graph(tri);
 const relight=(ph,v)=>{if(!ph)return P.map(()=>[1,1,1]);let g=[],w=[];for(let i=0;i<NP;i++){const a=px(front,front.p[i][0],front.p[i][1],5)||base,b=px(ph,ph.p[i][0],ph.p[i][1],5)||base;g.push(a.map((x,j)=>Math.min(2.2,Math.max(.45,(x+6)/(b[j]+6)))));w.push(Math.min(fit.vis[0][i],fit.vis[v][i])**2+.002)}
 for(let r=0;r<40;r++){const g2=[],w2=[];for(let i=0;i<NP;i++){let s=g[i].map(x=>x*w[i]*2),t=w[i]*2;for(const j of nbr[i]){s=s.map((x,q)=>x+g[j][q]*w[j]);t+=w[j]}g2.push(s.map(x=>x/t));w2.push(t/(nbr[i].length+2))}g=g2;w=w2}for(let i=NP;i<478;i++)g.push([1,1,1]);return g};
 const gA=relight(sides.neg,1),gB=relight(sides.pos,sides.neg?2:1);
-const wt=P.map(v=>{const t=v[0]/(FW/2);return[sides.neg?sm(.4,.85,-t):0,sides.pos?sm(.4,.85,t):0]});
-const seen=i=>{let c=px(front,front.p[i][0],front.p[i][1])||base;const w=wt[i];
-if(w[0]){const q=px(sides.neg,sides.neg.p[i][0],sides.neg.p[i][1]);if(q)c=mixc(c,q.map((v,j)=>v*gA[i][j]),w[0])}
-if(w[1]){const q=px(sides.pos,sides.pos.p[i][0],sides.pos.p[i][1]);if(q)c=mixc(c,q.map((v,j)=>v*gB[i][j]),w[1])}return c};
+const wt=P.map((v,i)=>{const t=v[0]/(FW/2),q=1-eyeW[i];return[sides.neg?sm(.4,.85,-t)*q:0,sides.pos?sm(.4,.85,t)*q:0]}),RP=Math.max(3,Math.round(Math.abs(front.p[454][0]-front.p[234][0])*.02));
+const seen=i=>{let c=px(front,front.p[i][0],front.p[i][1],RP)||base;const w=wt[i];
+if(w[0]){const q=px(sides.neg,sides.neg.p[i][0],sides.neg.p[i][1],RP);if(q)c=mixc(c,q.map((v,j)=>v*gA[i][j]),w[0])}
+if(w[1]){const q=px(sides.pos,sides.pos.p[i][0],sides.pos.p[i][1],RP);if(q)c=mixc(c,q.map((v,j)=>v*gB[i][j]),w[1])}return c};
 /* màu viền: lấy từ điểm ngay phía trong, làm mượt dọc theo viền */
-let rc=ring.map(i=>{const t=[P[i][0]*.8,(P[i][1]+.008)*.8-.008];const near=P.slice(0,468).map((v,j)=>[oval.has(j)?9:Math.hypot(v[0]-t[0],v[1]-t[1]),j]).sort((a,b)=>a[0]-b[0]).slice(0,4);return mixc(near.reduce((s,q)=>seen(q[1]).map((v,j)=>s[j]+v/4),[0,0,0]),base,.35)});
+const pol=ring.map(i=>[Math.atan2(P[i][0],P[i][1]+.008),Math.hypot(P[i][0],P[i][1]+.008)]).sort((a,b)=>a[0]-b[0]),rim=a=>{let k=pol.findIndex(q=>q[0]>=a);const b=pol[k<0?0:k],c=pol[k<=0?pol.length-1:k-1];let d=b[0]-c[0],e=a-c[0];if(d<=0)d+=2*Math.PI;if(e<0)e+=2*Math.PI;return c[1]+(b[1]-c[1])*Math.min(1,e/d)},rr=P.map((v,i)=>oval.has(i)?1:Math.min(1,Math.hypot(v[0],v[1]+.008)/rim(Math.atan2(v[0],v[1]+.008))));/* nhận diện màu da: điểm nào quá tối hoặc lệch màu so với da (tóc, bóng) thì không lấy làm màu nền */const lum=c=>c[0]*.3+c[1]*.59+c[2]*.11,chr=c=>{const s=c[0]+c[1]+c[2]+1;return[c[0]/s,c[1]/s]},cb=chr(base),skinny=c=>{const h=chr(c);return(1-sm(.3,.6,Math.log(lum(base)/Math.max(4,lum(c)))))*(1-sm(.035,.08,Math.hypot(h[0]-cb[0],h[1]-cb[1])))};/* lf: màu thật tại chỗ; fd: màu da lan mượt từ các điểm là da thật ra khắp mặt */const lf=[],kw=[];for(let i=0;i<NP;i++){const c=seen(i);lf.push(c);kw.push((eyeW[i]>.05?.02:skinny(c))**2*(1-.9*sm(.72,.95,rr[i]))+1e-4)}const mid=j=>{const v=[];for(let i=0;i<NP;i++)if(rr[i]<.8&&kw[i]>.5)v.push(lf[i][j]);v.sort((a,b)=>a-b);return v.length>30?v[Math.floor(v.length*.55)]:base[j]},tone0=[0,1,2].map(mid);let fd=lf.map((c,i)=>mixc(tone0,c,Math.min(1,kw[i]))),fw=kw.slice();for(let r=0;r<36;r++){const a=[],b=[];for(let i=0;i<NP;i++){let t=fw[i]*2,q=fd[i].map(v=>v*t);for(const j of nbr[i]){q=q.map((v,n)=>v+fd[j][n]*fw[j]);t+=fw[j]}a.push(q.map(v=>v/t));b.push(t/(nbr[i].length+2))}fd=a;fw=b}const l1=lf.map((c,i)=>{const q=c.map(v=>v*3);for(const j of nbr[i])for(let n=0;n<3;n++)q[n]+=lf[j][n];return q.map(v=>v/(nbr[i].length+3))}),tgt=l1.map((c,i)=>mixc(c,mixc(fd[i],tone0,.45*sm(.6,1,rr[i])),sm(.42,.86,rr[i])*(1-eyeW[i]))),gn=P.map((v,i)=>i<NP?tgt[i].map((x,j)=>Math.min(3,Math.max(.4,x/Math.max(8,l1[i][j])))):[1,1,1]);let rc=ring.map(i=>tgt[i]);
 for(let r=0;r<6;r++)rc=rc.map((c,i)=>{const a=rc.at(i-1),b=rc[(i+1)%rc.length];return c.map((v,j)=>(a[j]+2*v+b[j])/4)});
 const rcOf={};ring.forEach((i,n)=>rcOf[i]=rc[n]);
 const pos=[],uv0=[],uv1=[],uv2=[],mw=[],ec=[],ed=[],uv=(ph,i)=>[ph.L[i].x,1-ph.L[i].y];
-P.forEach((v,i)=>{pos.push(...v);uv0.push(...uv(front,i));uv1.push(...uv(sides.neg||front,i));uv2.push(...uv(sides.pos||front,i));mw.push(...wt[i]);ec.push(...(rcOf[i]||seen(i)).map(v=>v/255));ed.push(oval.has(i)?1:0)});
-for(let i=0;i<NP;i++)if(!oval.has(i)){const o=nbr[i].filter(j=>oval.has(j));if(o.length){ed[i]=.4;const a=o.reduce((s,j)=>s.map((x,q)=>x+rcOf[j][q]/o.length),[0,0,0]);for(let q=0;q<3;q++)ec[i*3+q]=(ec[i*3+q]+a[q]/255)/2}}
+P.forEach((v,i)=>{pos.push(...v);uv0.push(...uv(front,i));uv1.push(...uv(sides.neg||front,i));uv2.push(...uv(sides.pos||front,i));mw.push(...wt[i]);ec.push(...(rcOf[i]||tgt[i]||base).map(v=>v/255));ed.push(i<NP?rr[i]:0)});
+
 const idx=[...tri];
 for(const[r,c]of[[EYE_R,468],[EYE_L,473]]){r.forEach((a,i)=>idx.push(c,a,r[(i+1)%r.length]))}
 for(let i=1;i<LIPS.length-1;i++)idx.push(LIPS[0],LIPS[i],LIPS[i+1]);
 const g=new THREE.BufferGeometry(),attr=(g,n,a,s)=>g.setAttribute(n,new THREE.Float32BufferAttribute(a,s));
-attr(g,"position",pos,3);attr(g,"uv",uv0,2);attr(g,"uvA",uv1,2);attr(g,"uvB",uv2,2);attr(g,"mixw",mw,2);attr(g,"ec",ec,3);attr(g,"edge",ed,1);attr(g,"ga",gA.flat(),3);attr(g,"gb",gB.flat(),3);g.setIndex(idx);
+attr(g,"position",pos,3);attr(g,"uv",uv0,2);attr(g,"uvA",uv1,2);attr(g,"uvB",uv2,2);attr(g,"mixw",mw,2);attr(g,"ec",ec,3);attr(g,"edge",ed,1);attr(g,"gn",gn.flat(),3);attr(g,"ga",gA.flat(),3);attr(g,"gb",gB.flat(),3);g.setIndex(idx);
 const tex=ph=>{const t=ph.t??=new THREE.CanvasTexture(ph.c);t.anisotropy=8;return t};
 const faceMat=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{a:{value:tex(front)},b:{value:tex(sides.neg||front)},c:{value:tex(sides.pos||front)}},
-vertexShader:"attribute vec2 uvA,uvB,mixw;attribute vec3 ec,ga,gb;attribute float edge;varying vec3 l1,l2;varying vec2 u0,u1,u2,m;varying vec3 k;varying float e;void main(){u0=uv;u1=uvA;u2=uvB;m=mixw;k=ec;e=edge;l1=ga;l2=gb;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-fragmentShader:"uniform sampler2D a,b,c;varying vec3 l1,l2;varying vec2 u0,u1,u2,m;varying vec3 k;varying float e;void main(){vec3 q=texture2D(a,u0).rgb;q=mix(q,texture2D(b,u1).rgb*l1,m.x);q=mix(q,texture2D(c,u2).rgb*l2,m.y);gl_FragColor=vec4(mix(q,k,smoothstep(0.,.95,e)),1.);}"});
+vertexShader:"attribute vec2 uvA,uvB,mixw;attribute vec3 ec,ga,gb,gn;attribute float edge;varying vec3 l1,l2,l0;varying vec2 u0,u1,u2,m;varying vec3 k;varying float e;void main(){u0=uv;u1=uvA;u2=uvB;m=mixw;k=ec;e=edge;l1=ga;l2=gb;l0=gn;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+fragmentShader:"uniform sampler2D a,b,c;varying vec3 l1,l2,l0;varying vec2 u0,u1,u2,m;varying vec3 k;varying float e;void main(){vec3 q=texture2D(a,u0).rgb;q=mix(q,texture2D(b,u1).rgb*l1,m.x);q=mix(q,texture2D(c,u2).rgb*l2,m.y);q*=l0;float y=dot(q,vec3(.3,.59,.11))/max(.02,dot(k,vec3(.3,.59,.11)));q=mix(q,k,smoothstep(.72,.88,e)*smoothstep(.14,.38,1.-y)+.85*smoothstep(.35,.6,e)*smoothstep(1.04,1.3,y));gl_FragColor=vec4(mix(q,k,smoothstep(.84,.99,e)),1.);}"});
 /* hộp sọ nối liền từ viền mặt ra sau gáy, cùng một bề mặt với mặt */
 const C=new THREE.Vector3(0,3.6*CM-.008,EARZ-1.6*CM),E=[7.9*CM,9.3*CM,9.8*CM],pole=new THREE.Vector3(0,.05,-1).normalize();
 const er=d=>1/Math.hypot(d.x/E[0],d.y/E[1],d.z/E[2]);
 const col=p=>{const v=new THREE.Vector3(...p).sub(C),r=v.length(),d=v.divideScalar(r),ang=Math.acos(d.dot(pole)),ex=r-er(d);
 return(u,off=0)=>{const q=d.clone().multiplyScalar(Math.sin((1-u)*ang)).addScaledVector(pole,Math.sin(u*ang)).divideScalar(Math.sin(ang)).normalize();return q.multiplyScalar(er(q)+ex*(1-u)**2+off).add(C)}};
-const grid=(cols,M,f,cf)=>{const p=[],c=[],ix=[],n=cols.length;cols.forEach((o,i)=>{for(let j=0;j<=M;j++){const v=f(o,j/M,i);p.push(v.x,v.y,v.z);c.push(...cf(o,j/M,i,v))}});
-for(let i=0;i<n;i++)for(let j=0;j<M;j++){const a=i*(M+1)+j,b=(i+1)%n*(M+1)+j;ix.push(a,a+1,b,b,a+1,b+1)}const G=new THREE.BufferGeometry();attr(G,"position",p,3);attr(G,"color",c,3);G.setIndex(ix);G.computeVertexNormals();return G};
-const skull=new THREE.Mesh(grid(ring.map((i,n)=>({f:col(P[i]),c:rc[n]})),24,(o,u)=>o.f(u),(o,u,i,v)=>mixc(o.c,base,sm(0,.5,u)).map(x=>x/255*(1-.3*sm(-.03,-.1,v.y)*sm(0,.25,u)))),
-new THREE.ShaderMaterial({side:THREE.DoubleSide,vertexShader:"attribute vec3 color;varying vec3 k;void main(){k=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:"varying vec3 k;void main(){gl_FragColor=vec4(k,1.);}"}));
+const grid=(cols,M,f,cf)=>{const p=[],c=[],ix=[],n=cols.length;cols.forEach((o,i)=>{for(let j=0;j<=M;j++){const v=f(o,j/M,i);p.push(v.x,v.y,v.z);c.push(...cf(o,j/M,i,v))}});const cs=c.length/p.length*3;
+for(let i=0;i<n;i++)for(let j=0;j<M;j++){const a=i*(M+1)+j,b=(i+1)%n*(M+1)+j;ix.push(a,a+1,b,b,a+1,b+1)}const G=new THREE.BufferGeometry();attr(G,"position",p,3);attr(G,"color",c,cs);G.setIndex(ix);G.computeVertexNormals();return G};
+/* da đầu và cổ: sát mặt thì giữ đúng màu ảnh, ra xa dần thì ăn sáng như thân người */const lin=c=>{const q=new THREE.Color(hex(c));return[q.r,q.g,q.b]},LIT=1.27,skinMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,side:THREE.DoubleSide});skinMat.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace("#include <opaque_fragment>","outgoingLight=mix(vColor.rgb,outgoingLight*"+LIT+",vColor.a);diffuseColor.a=1.;"+String.fromCharCode(10)+"#include <opaque_fragment>")};const bodyHex="#"+new THREE.Color(hex(tone0)).multiplyScalar(LIT).getHexString();const skull=new THREE.Mesh(grid(ring.map((i,n)=>({f:col(P[i]),c:rc[n]})),24,(o,u)=>o.f(u),(o,u)=>[...lin(mixc(o.c,tone0,sm(0,.4,u))),sm(.02,.5,u)]),
+skinMat);
 /* màu tóc: lấy phần tối phía trên trán trong ảnh, không rõ thì dùng màu mặc định */
 const top=front.p[10],chin=front.p[152],hs=[];for(let i=-3;i<=3;i++)for(const t of[.1,.15,.2,.25]){const q=px(front,top[0]+(top[0]-chin[0])*t+i*.07*(front.p[454][0]-front.p[234][0]),top[1]+(top[1]-chin[1])*t,2);if(q&&q[0]+q[1]+q[2]<270)hs.push(q)}
 const hairC=hs.length>5?hs.reduce((s,q)=>q.map((v,j)=>s[j]+v/hs.length),[0,0,0]).map((v,j)=>Math.max(v,[30,24,21][j])):null;
-const fine=[];ring.forEach((a,n)=>{const b=ring[(n+1)%ring.length];for(let t=0;t<5;t++)fine.push(P[a].map((v,j)=>v+(P[b][j]-v)*t/5))});
+const fine=[];ring.forEach((a,n)=>{const b=ring[(n+1)%ring.length];for(let t=0;t<10;t++)fine.push(P[a].map((v,j)=>v+(P[b][j]-v)*t/10))});
 const rnd=i=>{const x=Math.sin(i*127.1)*43758.5;return x-Math.floor(x)},cache={};
 const head=(female,def)=>cache[female]??=(()=>{const G=new THREE.Group();G.add(new THREE.Mesh(g,faceMat),skull.clone());
-const hc=new THREE.Color(hairC?hex(hairC):def),hm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,side:THREE.DoubleSide});
+const hc=new THREE.Color(hairC?hex(hairC):def),hm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,side:THREE.DoubleSide}),hf=hm.clone();hf.transparent=true;
 const st=i=>{const m=.8+.45*rnd(i);return[hc.r*m,hc.g*m,hc.b*m]};
 const U=female?[[0,0],[52,0],[80,.05],[100,.13],[125,.42],[180,.66]]:[[0,0],[50,0],[74,.05],[88,.2],[100,.33],[130,.5],[180,.66]],TH=female?.012:.01;
 const cols=fine.map(p=>({f:col(p),s:lut(U,Math.abs(Math.atan2(p[0],p[1]+.008))*180/Math.PI)}));
-G.add(new THREE.Mesh(grid(cols,30,(o,u)=>{const q=o.s+(1-o.s)*u;return o.f(q,.0012+TH*sm(0,.16,q-o.s))},(o,u,i)=>st(i)),hm));
+G.add(new THREE.Mesh(grid(cols,30,(o,u)=>{const q=o.s+(1-o.s)*u;return o.f(q,.0004+TH*sm(.03,.26,q-o.s))},(o,u,i)=>[...st(i),sm(0,1,((1-o.s)*u-.022*rnd(i+77)-.012*rnd(Math.floor(i/3)))/.04)]),hf));
 if(female){/* tóc dài phía sau, hai mép cuộn vào trong */
 const n=96,cs=[];for(let i=0;i<=n;i++)cs.push(i/n*2-1);const M=24,p=[],c=[],ix=[];
 cs.forEach((a,i)=>{const th=a*1.95,cu=1-.22*Math.abs(a)**10;for(let j=0;j<=M;j++){const v=j/M,yy=.045-v*.27+.02*v*a*a,r=(1-.06*v+.05*Math.sin(v*3))*cu;p.push(Math.sin(th)*(E[0]+TH*.75)*r,yy,C.z-Math.cos(th)*(E[2]+TH*.75-.012*v)*r);c.push(...st(i+500))}});
 for(let i=0;i<n;i++)for(let j=0;j<M;j++){const a=i*(M+1)+j,b=a+M+1;ix.push(a,a+1,b,b,a+1,b+1)}
 const H=new THREE.BufferGeometry();attr(H,"position",p,3);attr(H,"color",c,3);H.setIndex(ix);H.computeVertexNormals();G.add(new THREE.Mesh(H,hm))}
-else for(const x of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(1,24,24),mat(hex(base)));e.position.set(x*(E[0]+.001),P[234][1]-.004,EARZ-.017);e.scale.set(.008,.029,.016);e.rotation.y=x*.35;G.add(e)}
+else for(const x of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(1,24,24),mat(bodyHex));e.position.set(x*(E[0]-.001),P[234][1]-.004,EARZ-.018);e.scale.set(.0075,.027,.015);e.rotation.set(-.15,x*.4,0);G.add(e);const n=new THREE.Mesh(e.geometry,mat("#"+new THREE.Color(bodyHex).multiplyScalar(.62).getHexString()));n.position.set(x*(E[0]+.0042),P[234][1]-.002,EARZ-.0155);n.scale.set(.0035,.016,.0075);n.rotation.copy(e.rotation);G.add(n)}
 return G})();
-return{head,skin:hex(base),fit,phs}}
+return{head,skin:bodyHex,fit,phs}}
 /* kiểm chứng: chiếu mô hình 3D ngược lại lên từng ảnh gốc */
 const MID=[10,151,9,8,168,6,197,195,5,4,1,19,94,2,164,0,13,14,17,18,200,199,175,152],JAW=[234,93,132,58,172,136,150,149,176,148,152,377,400,378,379,365,397,288,361,323,454];
 function dots(phs,fit){const c=$("fdots"),H=300,ws=phs.map(q=>{const y=q.L.map(a=>a.y*q.c.height),x=q.L.map(a=>a.x*q.c.width),y0=Math.min(...y),y1=Math.max(...y),x0=Math.min(...x),x1=Math.max(...x),k=H/((y1-y0)*1.25);return{k,x:x0-(x1-x0)*.12,y:y0-(y1-y0)*.125,w:Math.round((x1-x0)*1.24*k)}});
