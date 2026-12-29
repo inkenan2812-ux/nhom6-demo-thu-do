@@ -154,7 +154,7 @@ const cols=fine.map(p=>({f:col(p),s:lut(U,Math.abs(Math.atan2(p[0],p[1]+.008))*1
 G.add(new THREE.Mesh(grid(cols,30,(o,u)=>{const q=o.s+(1-o.s)*u;return o.f(q,.0004+TH*sm(.03,.26,q-o.s))},(o,u,i)=>[...st(i),sm(0,1,((1-o.s)*u-.022*rnd(i+77)-.012*rnd(Math.floor(i/3)))/.04)]),hf));
 if(female){/* tóc dài phía sau, hai mép cuộn vào trong */
 const n=96,cs=[];for(let i=0;i<=n;i++)cs.push(i/n*2-1);const M=24,p=[],c=[],ix=[];
-cs.forEach((a,i)=>{const th=a*1.95,cu=1-.22*Math.abs(a)**10;for(let j=0;j<=M;j++){const v=j/M,yy=.045-v*.27+.02*v*a*a,r=(1-.06*v+.05*Math.sin(v*3))*cu;p.push(Math.sin(th)*(E[0]+TH*.75)*r,yy,C.z-Math.cos(th)*(E[2]+TH*.75-.012*v)*r);c.push(...st(i+500))}});
+cs.forEach((a,i)=>{const th=a*1.95,cu=1-.15*Math.abs(a)**8;for(let j=0;j<=M;j++){const v=j/M,yy=.045-v*(.062-P[152][1])+.012*v*a*a,r=(1+.075*sm(.1,.6,v)-.13*sm(.78,1,v))*cu;p.push(Math.sin(th)*(E[0]+TH*.75)*r,yy,C.z-Math.cos(th)*(E[2]+TH*.75-.012*v)*r);c.push(...st(i+500))}});
 for(let i=0;i<n;i++)for(let j=0;j<M;j++){const a=i*(M+1)+j,b=a+M+1;ix.push(a,a+1,b,b,a+1,b+1)}
 const H=new THREE.BufferGeometry();attr(H,"position",p,3);attr(H,"color",c,3);H.setIndex(ix);H.computeVertexNormals();G.add(new THREE.Mesh(H,hm))}
 else for(const x of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(1,24,24),mat(bodyHex));e.position.set(x*(E[0]-.001),P[234][1]-.004,EARZ-.018);e.scale.set(.0075,.027,.015);e.rotation.set(-.15,x*.4,0);G.add(e);const n=new THREE.Mesh(e.geometry,mat("#"+new THREE.Color(bodyHex).multiplyScalar(.62).getHexString()));n.position.set(x*(E[0]+.0042),P[234][1]-.002,EARZ-.0155);n.scale.set(.0035,.016,.0075);n.rotation.copy(e.rotation);G.add(n)}
