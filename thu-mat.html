@@ -5,17 +5,12 @@
 <div style="margin:6px 0">1. Ảnh chính diện (bắt buộc)<input id="f0" type="file" accept="image/*" style="width:100%;border:0;padding:4px 0"></div>
 <div style="margin:6px 0">2. Ảnh nghiêng một bên<input id="f1" type="file" accept="image/*" style="width:100%;border:0;padding:4px 0"></div>
 <div style="margin:6px 0">3. Ảnh nghiêng bên còn lại<input id="f2" type="file" accept="image/*" style="width:100%;border:0;padding:4px 0"></div>
-<button id="fgo">Dựng mặt</button> <button id="fclr">Bỏ mặt</button> <button id="fzoom">Nhìn gần</button>
+<button id="fgo">Dựng mặt</button> <button id="fclr">Bỏ mặt</button>
 <p id="fmsg" style="margin:6px 0;color:#1f2a44"></p>
 <canvas id="fdots" style="height:auto;width:130px;display:none;border-radius:6px;cursor:default"></canvas>
-<small style="display:block">Nghiêng khoảng 30–45°, đủ sáng, không đeo kính, vén tóc khỏi trán. Ảnh chỉ xử lý trên máy bạn, không gửi đi đâu.</small></div></template>
+<small style="display:block">Quay đầu sang mỗi bên khoảng 35–45°, vẫn thấy cả hai mắt. Cùng chỗ đứng, cùng ánh sáng, mặt không cười, không đeo kính, vén tóc. Ảnh chỉ xử lý trên máy bạn, không gửi đi đâu.</small></div></template>
 <script type="text/plain" id="H">function face(y,female){const hair=female?"#3b241b":"#211a17";headY=y;
-if(myFace){const sk=myFace.skin;ball(0,y+.004,-.028,.084,.112,.074,sk);
-for(const x of[-1,1])ball(x*.088,y-.008,-.02,.011,.027,.017,sk);
-const c2=new THREE.Mesh(new THREE.SphereGeometry(1,32,24,0,Math.PI*2,0,Math.PI*.5),mat(hair));c2.position.set(0,y+.028,-.032);c2.scale.set(.097,.112,.092);c2.rotation.x=-.38;model.add(c2);
-ball(0,y+.005,-.052,.09,.1,.066,hair);
-if(female){ball(0,y-.07,-.065,.105,.14,.055,hair);for(const x of[-1,1])ball(x*.09,y-.05,-.03,.024,.095,.04,hair)}
-myFace.hairMat.color.set(hair);const m=myFace.mesh.clone();m.position.set(0,y,0);model.add(m);return}</script>
+if(myFace){const m=myFace.head(female,hair);m.position.set(0,y,0);model.add(m);model.add(limb(0,y-.175,0,y-.045,.057,.047,SKIN));return}</script>
 <script type="text/plain" id="F">
 var myFace,headY,FL,FLlib,close=false;
 const MP="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0";
@@ -30,53 +25,152 @@ const r=(await landmarker()).detect(c);if(!r.faceLandmarks.length)return null;
 const L=r.faceLandmarks[0],p=L.map(q=>[q.x*c.width,q.y*c.height,q.z*c.width]);
 const mid=(p[234][0]+p[454][0])/2,turn=(p[1][0]-mid)/Math.abs(p[454][0]-p[234][0]);
 return{c,L,p,turn}}
-function align(src,dst){const mean=a=>a.reduce((s,v)=>[s[0]+v[0]/a.length,s[1]+v[1]/a.length,s[2]+v[2]/a.length],[0,0,0]);
-const ms=mean(src),md=mean(dst),H=new THREE.Matrix3(),h=[0,0,0,0,0,0,0,0,0];let ns=0,nd=0;
-src.forEach((v,i)=>{const a=v.map((x,j)=>x-ms[j]),b=dst[i].map((x,j)=>x-md[j]);for(let r=0;r<3;r++)for(let c=0;c<3;c++)h[r*3+c]+=b[r]*a[c];ns+=a[0]**2+a[1]**2+a[2]**2;nd+=b[0]**2+b[1]**2+b[2]**2});
-const n=Math.hypot(...h);let R=H.set(...h.map(x=>x/n*1.7320508));
-for(let i=0;i<30;i++){const T=R.clone().invert().transpose();R.elements=R.elements.map((x,j)=>(x+T.elements[j])/2)}
-const k=Math.sqrt(nd/ns);return src.map(v=>{const q=new THREE.Vector3(v[0]-ms[0],v[1]-ms[1],v[2]-ms[2]).applyMatrix3(R).multiplyScalar(k);return[q.x+md[0],q.y+md[1],q.z+md[2]]})}
+/* Giải chung các ảnh: một khối điểm 3D + vị trí từng máy ảnh, tối thiểu sai số chiếu lại */
+function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];for(let r=i+1;r<n;r++){const f=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}for(let i=n-1;i>=0;i--){for(let c=i+1;c<n;c++)b[i]-=A[i][c]*b[c];b[i]/=A[i][i]}return b}
+const mv=(R,x)=>[R[0]*x[0]+R[1]*x[1]+R[2]*x[2],R[3]*x[0]+R[4]*x[1]+R[5]*x[2],R[6]*x[0]+R[7]*x[1]+R[8]*x[2]];
+const mm=(A,B)=>{const o=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)o.push(A[i*3]*B[j]+A[i*3+1]*B[3+j]+A[i*3+2]*B[6+j]);return o};
+const rodr=(x,y,z)=>{const t=Math.hypot(x,y,z)||1e-12,c=Math.cos(t),s=Math.sin(t),C=1-c;x/=t;y/=t;z/=t;return[c+x*x*C,x*y*C-z*s,x*z*C+y*s,y*x*C+z*s,c+y*y*C,y*z*C-x*s,z*x*C-y*s,z*y*C+x*s,c+z*z*C]};
+const NP=468;
+function graph(tri){const nb=Array.from({length:NP},()=>new Set());for(let i=0;i<tri.length;i+=3)for(let a=0;a<3;a++)for(let b=0;b<3;b++)if(a!=b)nb[tri[i+a]].add(tri[i+b]);return nb.map(q=>[...q])}
+function normals(X,tri){const n=X.map(()=>[0,0,0]);for(let i=0;i<tri.length;i+=3){const[a,b,c]=[X[tri[i]],X[tri[i+1]],X[tri[i+2]]],u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];let q=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+const m=[(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3+.45];if(q[0]*m[0]+q[1]*m[1]+q[2]*m[2]<0)q=q.map(x=>-x);for(let k=0;k<3;k++)for(let j=0;j<3;j++)n[tri[i+k]][j]+=q[j]}return n.map(q=>{const l=Math.hypot(...q)||1;return q.map(x=>x/l)})}
+/* So trực tiếp từng mảng da giữa ảnh chính diện và ảnh nghiêng (tương quan chuẩn hoá), không dựa vào điểm đoán */
+function gray(ph){if(ph.g)return ph.g;const k=Math.min(1,260/Math.hypot(ph.p[10][0]-ph.p[152][0],ph.p[10][1]-ph.p[152][1])),c=document.createElement("canvas");c.width=Math.round(ph.c.width*k);c.height=Math.round(ph.c.height*k);const x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(ph.c,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data,a=new Float32Array(c.width*c.height);for(let i=0;i<a.length;i++)a[i]=Math.log(12+.4*d[i*4]+.5*d[i*4+1]+.1*d[i*4+2]);
+return ph.g={a,w:c.width,h:c.height,k:c.width/ph.c.width}}
+const samp=(g,x,y)=>{x=Math.max(0,Math.min(g.w-1.01,x));y=Math.max(0,Math.min(g.h-1.01,y));const i=x|0,j=y|0,u=x-i,v=y-j,o=j*g.w+i;return(g.a[o]*(1-u)+g.a[o+1]*u)*(1-v)+(g.a[o+g.w]*(1-u)+g.a[o+g.w+1]*u)*v};
+function match(phs,fit,nb,v,R,st,half){const A=gray(phs[0]),B=gray(phs[v]),out=[];
+const pa=fit.X.map(x=>fit.project(0,x).map(q=>q*A.k)),pb=fit.X.map(x=>fit.project(v,x).map(q=>q*B.k));
+for(let i=0;i<NP;i++){if(Math.min(fit.vis[0][i],fit.vis[v][i])<.25){out.push(null);continue}
+/* biến dạng cục bộ giữa hai ảnh lấy từ hình 3D hiện tại */
+const ids=new Set(nb[i]);for(const j of nb[i])for(const q of nb[j])ids.add(q);let a=1e-3,b=0,c=1e-3,e=[0,0,0,0];for(const j of ids){const x=pa[j][0]-pa[i][0],y=pa[j][1]-pa[i][1],X=pb[j][0]-pb[i][0],Y=pb[j][1]-pb[i][1];a+=x*x;b+=x*y;c+=y*y;e[0]+=X*x;e[1]+=X*y;e[2]+=Y*x;e[3]+=Y*y}
+const D=a*c-b*b,m=[(e[0]*c-e[1]*b)/D,(e[1]*a-e[0]*b)/D,(e[2]*c-e[3]*b)/D,(e[3]*a-e[2]*b)/D];
+const T=[],G=[],O=[];let mt=0,sw=0;for(let y=-half;y<=half;y++)for(let x=-half;x<=half;x++){const X=x*2,Y=y*2,t=samp(A,pa[i][0]+X,pa[i][1]+Y),w=Math.exp(-(x*x+y*y)/(half*half*.7));T.push(t);G.push(w);O.push([m[0]*X+m[1]*Y,m[2]*X+m[3]*Y]);mt+=w*t;sw+=w}mt/=sw;let vt=0;T.forEach((t,q)=>{T[q]=t-mt;vt+=G[q]*T[q]*T[q]});
+if(vt/sw<4e-4){out.push(null);continue}
+const K=Math.round(R/st),M=2*K+1,C=new Float32Array(M*M);let best=-9,bi=0;
+for(let q=0;q<M*M;q++){const dx=(q%M-K)*st,dy=((q/M|0)-K)*st;let s=0,ss=0,x=0;for(let z=0;z<T.length;z++){const u=samp(B,pb[i][0]+dx+O[z][0],pb[i][1]+dy+O[z][1]);s+=G[z]*u;ss+=G[z]*u*u;x+=G[z]*u*T[z]}const V=ss-s*s/sw;C[q]=x/Math.sqrt(V*vt+1e-9)-.06*(dx*dx+dy*dy)/(R*R);if(C[q]>best){best=C[q];bi=q}}
+const X=bi%M,Y=bi/M|0;if(X<1||Y<1||X>M-2||Y>M-2||best<.7){out.push(null);continue}
+const at=(x,y)=>C[y*M+x],hx=2*best-at(X-1,Y)-at(X+1,Y),hy=2*best-at(X,Y-1)-at(X,Y+1),ox=hx>1e-6?(at(X+1,Y)-at(X-1,Y))/(2*hx):0,oy=hy>1e-6?(at(X,Y+1)-at(X,Y-1))/(2*hy):0;
+const sharp=h=>Math.min(1,h/st/st/.006),w=(best-.7)/.3;
+out.push({x:(pb[i][0]+(X-K+ox)*st)/B.k,y:(pb[i][1]+(Y-K+oy)*st)/B.k,wx:w*sharp(hx),wy:w*sharp(hy),n:best})}
+return out}
+function reconstruct(phs,tri,F){const nb=graph(tri);let fit=fit3(phs,tri,F);
+if(phs.length>1)for(const[R,st,h]of[[22,2,9],[14,1.5,8],[8,1,7],[6,1,6],[5,1,6],[4,1,5]]){const ref=phs.map((q,v)=>v?match(phs,fit,nb,v,R,st,h):null);fit=fit3(phs,tri,F,{X:fit.X,cam:fit.cam,ref});fit.used=ref.map(r=>r?r.filter(Boolean).length:0)}
+return fit}
+function fit3(phs,tri,F,prev){
+const nb=graph(tri),wd=Math.abs(phs[0].p[454][0]-phs[0].p[234][0]),long=q=>Math.max(q.c.width,q.c.height);
+/* toạ độ ảnh chia cho tiêu cự */
+const ob=phs.map(q=>{const f=F*long(q);return q.p.slice(0,NP).map(v=>[(v[0]-q.c.width/2)/f,-(v[1]-q.c.height/2)/f])});
+const D0=F*long(phs[0])/wd,o0=phs[0].p[234][2]/2+phs[0].p[454][2]/2,zc=Math.min(1,.5*wd/(o0-phs[0].p[168][2]));
+const S=phs[0].p.slice(0,NP).map((v,i)=>{const z=-(v[2]-o0)/wd*zc,D=D0-z;return[ob[0][i][0]*D,ob[0][i][1]*D,z]});
+const X=(prev?.X||S).map(v=>v.slice()),cam=prev?.cam||[{R:[1,0,0,0,1,0,0,0,1],t:[0,0,-D0]}];
+if(!prev)for(let v=1;v<phs.length;v++){const src=phs[v].p.slice(0,NP).map(q=>[q[0],-q[1],-q[2]]),{R,k}=rigid(S,src);const w2=phs[v],f=F*long(w2),D=f/k;
+const cx=ob[v].reduce((t,q)=>t+q[0]/NP,0),cy=ob[v].reduce((t,q)=>t+q[1]/NP,0),mc=mv(R,S.reduce((t,q)=>t.map((x,j)=>x+q[j]/NP),[0,0,0]));cam.push({R,t:[cx*D-mc[0],cy*D-mc[1],-D]})}
+const OB=ob.slice(),WX=[],WY=[];phs.forEach((q,v)=>{const f=F*long(q),r=prev?.ref[v];WX.push(Array(NP).fill(1));WY.push(Array(NP).fill(1));if(r)OB[v]=ob[v].map((o,i)=>{const m=r[i],B=.03;if(!m){WX[v][i]=WY[v][i]=B;return o}const n=[(m.x-q.c.width/2)/f,-(m.y-q.c.height/2)/f];WX[v][i]=B+m.wx;WY[v][i]=B+m.wy;return[(o[0]*B+n[0]*m.wx)/(B+m.wx),(o[1]*B+n[1]*m.wy)/(B+m.wy)]})});
+const SIG=.006,LAM=(SIG/.12)**2,EPS=(SIG/.5)**2;const rim=new Set();{const O=new Set(FLlib.FaceLandmarker.FACE_LANDMARKS_FACE_OVAL.map(e=>e.start));for(const i of O){rim.add(i);for(const j of nb[i])rim.add(j)}}
+let vis;
+const see=()=>{const n=normals(X,tri);vis=cam.map((c,v)=>X.map((x,i)=>{const y=mv(c.R,x).map((a,j)=>a+c.t[j]),l=Math.hypot(...y),m=mv(c.R,n[i]),q=-(m[0]*y[0]+m[1]*y[1]+m[2]*y[2])/l;return v?.004+Math.max(0,Math.min(1,(q+.12)/.4)):.15+.85*Math.max(0,Math.min(1,(q+.1)/.4))}))};
+for(let it=0;it<(prev?60:120);it++){if(it%20==0)see();
+for(let v=1;v<cam.length;v++){const c=cam[v];for(let rep=0;rep<2;rep++){const A=Array.from({length:6},()=>Array(6).fill(0)),b=Array(6).fill(0);
+X.forEach((x,i)=>{const r=mv(c.R,x),y=r.map((a,j)=>a+c.t[j]),D=-y[2],e=[OB[v][i][0]-y[0]/D,OB[v][i][1]-y[1]/D],er=Math.hypot(...e)*D,w=vis[v][i]*D*D*Math.min(1,.02/(er+1e-9));
+/* d(y)/d(xoay)= -[r]x , d(y)/dt=I */
+for(let k=0;k<2;k++){const g=k?[0,1/D,y[1]/D/D]:[1/D,0,y[0]/D/D],J=[g[2]*r[1]-g[1]*r[2],g[0]*r[2]-g[2]*r[0],g[1]*r[0]-g[0]*r[1],...g];const wk=w*(k?WY:WX)[v][i];for(let p=0;p<6;p++){b[p]+=wk*J[p]*e[k];for(let q=0;q<6;q++)A[p][q]+=wk*J[p]*J[q]}}});
+for(let p=0;p<6;p++)A[p][p]*=1.0001;const d=solve(A,b);c.R=mm(rodr(d[0],d[1],d[2]),c.R);c.t=c.t.map((a,j)=>a+d[3+j])}}
+const Q=X.map((x,i)=>{const M=[0,0,0,0,0,0,0,0,0],h=[0,0,0];cam.forEach((c,v)=>{const y=mv(c.R,x).map((a,j)=>a+c.t[j]),D=-y[2],er=Math.hypot(OB[v][i][0]*D-y[0],OB[v][i][1]*D-y[1]),w=vis[v][i]*Math.min(1,.02/(er+1e-9));
+for(let k=0;k<2;k++){const o=OB[v][i][k],a=[0,1,2].map(j=>c.R[k*3+j]+o*c.R[6+j]),B=-(c.t[k]+o*c.t[2]);const wk=w*(k?WY:WX)[v][i];for(let p=0;p<3;p++){h[p]+=wk*a[p]*B;for(let q=0;q<3;q++)M[p*3+q]+=wk*a[p]*a[q]}}});return{M,h}});
+for(let sw=0;sw<6;sw++)for(let i=0;i<NP;i++){const n=nb[i],g=[0,0,0];let d=EPS;for(const j of n){const l=LAM*(rim.has(i)||rim.has(j)?10:1);d+=l;for(let k=0;k<3;k++)g[k]+=l*(X[j][k]-S[j][k])}const{M,h}=Q[i];
+X[i]=solve([[M[0]+d,M[1],M[2]],[M[3],M[4]+d,M[5]],[M[6],M[7],M[8]+d]],[0,1,2].map(k=>h[k]+g[k]+d*S[i][k]))}}
+see();const errs=cam.map((c,v)=>{let s=0,w=0;X.forEach((x,i)=>{const y=mv(c.R,x).map((a,j)=>a+c.t[j]),D=-y[2];s+=vis[v][i]*((OB[v][i][0]*D-y[0])**2+(OB[v][i][1]*D-y[1])**2);w+=vis[v][i]});return Math.sqrt(s/w)});
+const project=(v,x)=>{const c=cam[v],y=mv(c.R,x).map((a,j)=>a+c.t[j]),f=F*long(phs[v]);return[phs[v].c.width/2-f*y[0]/y[2],phs[v].c.height/2+f*y[1]/y[2]]};
+return{X,cam,errs,vis,project,yaw:cam.map(c=>Math.atan2(c.R[2],c.R[8])*180/Math.PI)}}
+/* phép xoay + tỉ lệ khớp nhất giữa hai bộ điểm */
+function rigid(a,b){const mean=q=>q.reduce((s,v)=>s.map((x,j)=>x+v[j]/q.length),[0,0,0]),ma=mean(a),mb=mean(b),h=Array(9).fill(0);let na=0,nb=0;a.forEach((v,i)=>{for(let r=0;r<3;r++){na+=(v[r]-ma[r])**2;nb+=(b[i][r]-mb[r])**2;for(let c=0;c<3;c++)h[r*3+c]+=(b[i][r]-mb[r])*(v[c]-ma[c])}});
+const n=Math.hypot(...h);let R=new THREE.Matrix3().set(...h.map(x=>x/n*1.7320508));for(let i=0;i<40;i++){const T=R.clone().invert().transpose();R.elements=R.elements.map((x,j)=>(x+T.elements[j])/2)}const e=R.elements;return{R:[e[0],e[3],e[6],e[1],e[4],e[7],e[2],e[5],e[8]],k:Math.sqrt(nb/na)}}
 const EYE_R=[33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246],EYE_L=[263,249,390,373,374,380,381,382,362,398,384,385,386,387,388,466];
 const LIPS=[78,95,88,178,87,14,317,402,318,324,308,415,310,311,312,13,82,81,80,191];
 const SPOTS=[50,280,101,330,205,425,151,9];
-function colorAt(ph,i){const d=ph.c.getContext("2d").getImageData(Math.max(0,ph.p[i][0]-3),Math.max(0,ph.p[i][1]-3),7,7).data;let r=0,g=0,b=0,n=d.length/4;for(let j=0;j<d.length;j+=4){r+=d[j];g+=d[j+1];b+=d[j+2]}return[r/n,g/n,b/n]}
-function tone(ph,ids){const s=[0,0,0];for(const i of ids){const c=colorAt(ph,i);c.forEach((v,j)=>s[j]+=v/ids.length)}return s}
-function straighten(P){const v=i=>new THREE.Vector3(P[i][0],-P[i][1],-P[i][2]),X=v(454).sub(v(234)).normalize(),U=v(10).sub(v(152)),Y=U.addScaledVector(X,-U.dot(X)).normalize(),Z=X.clone().cross(Y),o=v(234).add(v(454)).multiplyScalar(.5);P.forEach((q,i)=>{const d=v(i).sub(o);P[i]=[o.x+d.dot(X),-o.y-d.dot(Y),-o.z-d.dot(Z)]})}function build(front,sides){
-const P=front.p.map(v=>v.slice()),used=[sides.neg,sides.pos].filter(Boolean);
-if(used.length){const al=used.map(s=>align(s.p,front.p));P.forEach((v,i)=>{v[2]=front.p[i][2]*.4+al.reduce((t,a)=>t+a[i][2],0)/al.length*.6})}
-straighten(P);const width=Math.abs(P[454][0]-P[234][0]),cx=(P[454][0]+P[234][0])/2,cy=(P[10][1]+P[152][1])/2,k=.172/width,ez=(P[234][2]+P[454][2])/2;
-const pos=[],uv0=[],uv1=[],uv2=[],w=[];
-P.forEach((v,i)=>{const x=(v[0]-cx)*k;pos.push(x,-(v[1]-cy)*k-.012,-(v[2]-ez)*k+.028);
-const uv=ph=>[ph.L[i].x,1-ph.L[i].y];uv0.push(...uv(front));uv1.push(...uv(sides.neg||front));uv2.push(...uv(sides.pos||front));
-const t=(v[0]-cx)/(width/2),ss=a=>{const u=Math.min(1,Math.max(0,(a-.35)/.4));return u*u*(3-2*u)};
-w.push(sides.neg?ss(-t):0,sides.pos?ss(t):0)});
-const T=FLlib.FaceLandmarker.FACE_LANDMARKS_TESSELATION,idx=[];
-for(let i=0;i+2<T.length;i+=3){const s=new Set([T[i].start,T[i].end,T[i+1].start,T[i+1].end,T[i+2].start,T[i+2].end]);if(s.size==3)idx.push(...s)}
-for(const[ring,c]of[[EYE_R,468],[EYE_L,473]]){ring.forEach((a,i)=>idx.push(c,a,ring[(i+1)%ring.length]));pos[c*3+2]=ring.reduce((t,a)=>t+pos[a*3+2]/ring.length,0)+.002}
-for(let i=1;i<LIPS.length-1;i++)idx.push(LIPS[0],LIPS[i],LIPS[i+1]);
-const g=new THREE.BufferGeometry(),attr=(n,a,s)=>g.setAttribute(n,new THREE.Float32BufferAttribute(a,s));
-attr("position",pos,3);attr("uv",uv0,2);attr("uvA",uv1,2);attr("uvB",uv2,2);attr("mixw",w,2);g.setIndex(idx);
-const tex=ph=>{const t=new THREE.CanvasTexture(ph.c);t.anisotropy=8;return t};
-const base=tone(front,SPOTS),gain=ph=>{if(!ph)return new THREE.Vector3(1,1,1);const s=tone(ph,ph===sides.neg?[50,101,205,151,9]:[280,330,425,151,9]),f=tone(front,ph===sides.neg?[50,101,205,151,9]:[280,330,425,151,9]);return new THREE.Vector3(...f.map((v,j)=>Math.min(1.35,Math.max(.75,v/Math.max(1,s[j])))))};
-const oval=new Set();for(const e of FLlib.FaceLandmarker.FACE_LANDMARKS_FACE_OVAL)oval.add(e.start);
-attr("edge",P.map((v,i)=>oval.has(i)?1:0),1);
-const mat2=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{a:{value:tex(front)},b:{value:tex(sides.neg||front)},c:{value:tex(sides.pos||front)},gb:{value:gain(sides.neg)},gc:{value:gain(sides.pos)},skin:{value:new THREE.Vector3(...base.map(v=>v/255))}},
-vertexShader:"attribute vec2 uvA,uvB,mixw;attribute float edge;varying vec2 u0,u1,u2,m;varying float e;void main(){u0=uv;u1=uvA;u2=uvB;m=mixw;e=edge;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-fragmentShader:"uniform sampler2D a,b,c;uniform vec3 gb,gc,skin;varying vec2 u0,u1,u2,m;varying float e;void main(){vec3 col=texture2D(a,u0).rgb;col=mix(col,texture2D(b,u1).rgb*gb,m.x);col=mix(col,texture2D(c,u2).rgb*gc,m.y);col=mix(col,skin,smoothstep(.15,1.,e));gl_FragColor=vec4(col,1.);}"});
-const hex="#"+base.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
-const next={};for(const e of FLlib.FaceLandmarker.FACE_LANDMARKS_FACE_OVAL)next[e.start]=e.end;
+/* đưa về tư thế đầu thẳng, chỉ xoay cả khối, không đổi hình */
+function straighten(P){const v=i=>new THREE.Vector3(...P[i]),X=v(454).sub(v(234)).normalize(),U=v(10).sub(v(152)),Y=U.addScaledVector(X,-U.dot(X)).normalize(),Z=X.clone().cross(Y),o=v(234).add(v(454)).multiplyScalar(.5);return P.map((q,i)=>{const d=v(i).sub(o);return[d.dot(X),d.dot(Y),d.dot(Z)]})}
+const px=(ph,x,y,r=3)=>{ph.d??=ph.c.getContext("2d").getImageData(0,0,ph.c.width,ph.c.height).data;const s=[0,0,0];let n=0;for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const X=Math.round(x)+i,Y=Math.round(y)+j;if(X<0||Y<0||X>=ph.c.width||Y>=ph.c.height)continue;const o=(Y*ph.c.width+X)*4;s[0]+=ph.d[o];s[1]+=ph.d[o+1];s[2]+=ph.d[o+2];n++}return n?s.map(v=>v/n):null};
+const tone=(ph,ids)=>ids.reduce((s,i)=>px(ph,ph.p[i][0],ph.p[i][1]).map((v,j)=>s[j]+v/ids.length),[0,0,0]);
+const sm=(a,b,x)=>{const u=Math.min(1,Math.max(0,(x-a)/(b-a)));return u*u*(3-2*u)},mixc=(a,b,t)=>a.map((v,j)=>v+(b[j]-v)*t);
+const lut=(T,x)=>{for(let i=1;i<T.length;i++)if(x<=T[i][0]){const[a,b]=T[i-1],[c,d]=T[i];return b+(d-b)*(x-a)/(c-a)}return T.at(-1)[1]};
+const hex=c=>"#"+c.map(v=>Math.round(Math.min(255,Math.max(0,v))).toString(16).padStart(2,"0")).join("");
+const FW=.155,CM=FW/15.3,EARZ=.012;
+const FOC=1;
+function build(front,sides){
+const T=FLlib.FaceLandmarker.FACE_LANDMARKS_TESSELATION,tri=[];
+for(let i=0;i+2<T.length;i+=3){const s=new Set([T[i].start,T[i].end,T[i+1].start,T[i+1].end,T[i+2].start,T[i+2].end]);if(s.size==3)tri.push(...s)}
+const phs=[front,sides.neg,sides.pos].filter(Boolean),fit=reconstruct(phs,tri,FOC),raw=fit.X.map(v=>v.slice());
+/* tròng mắt: đặt trên tia nhìn của ảnh chính diện, ngang mặt mí */
+for(const[r,c]of[[EYE_R,468],[EYE_L,473]]){const z=r.reduce((t,a)=>t+raw[a][2]/r.length,0);for(let i=c;i<c+5;i++){const f=FOC*Math.max(front.c.width,front.c.height),D=-fit.cam[0].t[2]-z;raw[i]=[(front.p[i][0]-front.c.width/2)/f*D,-(front.p[i][1]-front.c.height/2)/f*D,z+.004]}}
+let P=straighten(raw);const k=FW/(P[454][0]-P[234][0]),my=(P[10][1]+P[152][1])/2;
+P=P.map(v=>[v[0]*k,(v[1]-my)*k-.008,v[2]*k+EARZ]);
+const A=FLlib.FaceLandmarker,next={};for(const e of A.FACE_LANDMARKS_FACE_OVAL)next[e.start]=e.end;
 const ring=[10];while(next[ring.at(-1)]!==undefined&&next[ring.at(-1)]!==10&&ring.length<60)ring.push(next[ring.at(-1)]);
-const bp=[],bi=[],STEP=5,n=ring.length;
-for(let j=0;j<=STEP;j++)for(const i of ring){const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2],u=j/STEP,bulge=Math.sin(u*Math.PI/2);
-const bx=x*.86,by=y*.9+.006,bz=-.035;bp.push(x+(bx-x)*u+x*.07*Math.sin(u*Math.PI),y+(by-y)*u+(y+.012)*.07*Math.sin(u*Math.PI),z+(bz-z)*(u*.55+bulge*bulge*.45))}
-const hi=[];for(let j=0;j<STEP;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n,y=(pos[ring[i]*3+1]+pos[ring[(i+1)%n]*3+1])/2;(y>.04||(y>-.005&&j>1)?hi:bi).push(a,a+n,b,b,a+n,b+n)}
-const bg=new THREE.BufferGeometry();bg.setAttribute("position",new THREE.Float32BufferAttribute(bp,3));bg.setIndex([...bi,...hi]);bg.addGroup(0,bi.length,0);bg.addGroup(bi.length,hi.length,1);bg.computeVertexNormals();const hairMat=new THREE.MeshStandardMaterial({color:"#211a17",roughness:.75,side:THREE.DoubleSide});
-const group=new THREE.Group();group.add(new THREE.Mesh(g,mat2),new THREE.Mesh(bg,[new THREE.MeshStandardMaterial({color:hex,roughness:.8,side:THREE.DoubleSide}),hairMat]));
-return{mesh:group,skin:hex,hairMat}}
-function dots(ph){const c=$("fdots"),k=260/ph.c.width;c.width=260;c.height=Math.round(ph.c.height*k);const x=c.getContext("2d");x.drawImage(ph.c,0,0,c.width,c.height);x.fillStyle="#22d3ee";for(const q of ph.L)x.fillRect(q.x*c.width-.7,q.y*c.height-.7,1.4,1.4);c.style.display="block"}
-function look3(){if(close){const b=body(),y=headY||1.62;cam.position.set(0,y,1.05);cam.lookAt(0,y-.01,0)}else{cam.position.set(0,1.1,4.1);cam.lookAt(0,.92,0)}$("fzoom").textContent=close?"Nhìn toàn thân":"Nhìn gần"}
-$("fzoom").onclick=()=>{close=!close;look3()};
-$("fclr").onclick=()=>{myFace=null;close=false;look3();for(const i of["f0","f1","f2"])$(i).value="";$("fdots").style.display="none";$("fmsg").textContent="";update()};
+const oval=new Set(ring),base=tone(front,SPOTS);
+const nbr=graph(tri);
+/* ánh sáng ảnh nghiêng chỉnh theo từng vùng để khớp ảnh chính diện */
+const relight=(ph,v)=>{if(!ph)return P.map(()=>[1,1,1]);let g=[],w=[];for(let i=0;i<NP;i++){const a=px(front,front.p[i][0],front.p[i][1],5)||base,b=px(ph,ph.p[i][0],ph.p[i][1],5)||base;g.push(a.map((x,j)=>Math.min(2.2,Math.max(.45,(x+6)/(b[j]+6)))));w.push(Math.min(fit.vis[0][i],fit.vis[v][i])**2+.002)}
+for(let r=0;r<40;r++){const g2=[],w2=[];for(let i=0;i<NP;i++){let s=g[i].map(x=>x*w[i]*2),t=w[i]*2;for(const j of nbr[i]){s=s.map((x,q)=>x+g[j][q]*w[j]);t+=w[j]}g2.push(s.map(x=>x/t));w2.push(t/(nbr[i].length+2))}g=g2;w=w2}for(let i=NP;i<478;i++)g.push([1,1,1]);return g};
+const gA=relight(sides.neg,1),gB=relight(sides.pos,sides.neg?2:1);
+const wt=P.map(v=>{const t=v[0]/(FW/2);return[sides.neg?sm(.4,.85,-t):0,sides.pos?sm(.4,.85,t):0]});
+const seen=i=>{let c=px(front,front.p[i][0],front.p[i][1])||base;const w=wt[i];
+if(w[0]){const q=px(sides.neg,sides.neg.p[i][0],sides.neg.p[i][1]);if(q)c=mixc(c,q.map((v,j)=>v*gA[i][j]),w[0])}
+if(w[1]){const q=px(sides.pos,sides.pos.p[i][0],sides.pos.p[i][1]);if(q)c=mixc(c,q.map((v,j)=>v*gB[i][j]),w[1])}return c};
+/* màu viền: lấy từ điểm ngay phía trong, làm mượt dọc theo viền */
+let rc=ring.map(i=>{const t=[P[i][0]*.8,(P[i][1]+.008)*.8-.008];const near=P.slice(0,468).map((v,j)=>[oval.has(j)?9:Math.hypot(v[0]-t[0],v[1]-t[1]),j]).sort((a,b)=>a[0]-b[0]).slice(0,4);return mixc(near.reduce((s,q)=>seen(q[1]).map((v,j)=>s[j]+v/4),[0,0,0]),base,.35)});
+for(let r=0;r<6;r++)rc=rc.map((c,i)=>{const a=rc.at(i-1),b=rc[(i+1)%rc.length];return c.map((v,j)=>(a[j]+2*v+b[j])/4)});
+const rcOf={};ring.forEach((i,n)=>rcOf[i]=rc[n]);
+const pos=[],uv0=[],uv1=[],uv2=[],mw=[],ec=[],ed=[],uv=(ph,i)=>[ph.L[i].x,1-ph.L[i].y];
+P.forEach((v,i)=>{pos.push(...v);uv0.push(...uv(front,i));uv1.push(...uv(sides.neg||front,i));uv2.push(...uv(sides.pos||front,i));mw.push(...wt[i]);ec.push(...(rcOf[i]||seen(i)).map(v=>v/255));ed.push(oval.has(i)?1:0)});
+for(let i=0;i<NP;i++)if(!oval.has(i)){const o=nbr[i].filter(j=>oval.has(j));if(o.length){ed[i]=.4;const a=o.reduce((s,j)=>s.map((x,q)=>x+rcOf[j][q]/o.length),[0,0,0]);for(let q=0;q<3;q++)ec[i*3+q]=(ec[i*3+q]+a[q]/255)/2}}
+const idx=[...tri];
+for(const[r,c]of[[EYE_R,468],[EYE_L,473]]){r.forEach((a,i)=>idx.push(c,a,r[(i+1)%r.length]))}
+for(let i=1;i<LIPS.length-1;i++)idx.push(LIPS[0],LIPS[i],LIPS[i+1]);
+const g=new THREE.BufferGeometry(),attr=(g,n,a,s)=>g.setAttribute(n,new THREE.Float32BufferAttribute(a,s));
+attr(g,"position",pos,3);attr(g,"uv",uv0,2);attr(g,"uvA",uv1,2);attr(g,"uvB",uv2,2);attr(g,"mixw",mw,2);attr(g,"ec",ec,3);attr(g,"edge",ed,1);attr(g,"ga",gA.flat(),3);attr(g,"gb",gB.flat(),3);g.setIndex(idx);
+const tex=ph=>{const t=ph.t??=new THREE.CanvasTexture(ph.c);t.anisotropy=8;return t};
+const faceMat=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{a:{value:tex(front)},b:{value:tex(sides.neg||front)},c:{value:tex(sides.pos||front)}},
+vertexShader:"attribute vec2 uvA,uvB,mixw;attribute vec3 ec,ga,gb;attribute float edge;varying vec3 l1,l2;varying vec2 u0,u1,u2,m;varying vec3 k;varying float e;void main(){u0=uv;u1=uvA;u2=uvB;m=mixw;k=ec;e=edge;l1=ga;l2=gb;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+fragmentShader:"uniform sampler2D a,b,c;varying vec3 l1,l2;varying vec2 u0,u1,u2,m;varying vec3 k;varying float e;void main(){vec3 q=texture2D(a,u0).rgb;q=mix(q,texture2D(b,u1).rgb*l1,m.x);q=mix(q,texture2D(c,u2).rgb*l2,m.y);gl_FragColor=vec4(mix(q,k,smoothstep(0.,.95,e)),1.);}"});
+/* hộp sọ nối liền từ viền mặt ra sau gáy, cùng một bề mặt với mặt */
+const C=new THREE.Vector3(0,3.6*CM-.008,EARZ-1.6*CM),E=[7.9*CM,9.3*CM,9.8*CM],pole=new THREE.Vector3(0,.05,-1).normalize();
+const er=d=>1/Math.hypot(d.x/E[0],d.y/E[1],d.z/E[2]);
+const col=p=>{const v=new THREE.Vector3(...p).sub(C),r=v.length(),d=v.divideScalar(r),ang=Math.acos(d.dot(pole)),ex=r-er(d);
+return(u,off=0)=>{const q=d.clone().multiplyScalar(Math.sin((1-u)*ang)).addScaledVector(pole,Math.sin(u*ang)).divideScalar(Math.sin(ang)).normalize();return q.multiplyScalar(er(q)+ex*(1-u)**2+off).add(C)}};
+const grid=(cols,M,f,cf)=>{const p=[],c=[],ix=[],n=cols.length;cols.forEach((o,i)=>{for(let j=0;j<=M;j++){const v=f(o,j/M,i);p.push(v.x,v.y,v.z);c.push(...cf(o,j/M,i,v))}});
+for(let i=0;i<n;i++)for(let j=0;j<M;j++){const a=i*(M+1)+j,b=(i+1)%n*(M+1)+j;ix.push(a,a+1,b,b,a+1,b+1)}const G=new THREE.BufferGeometry();attr(G,"position",p,3);attr(G,"color",c,3);G.setIndex(ix);G.computeVertexNormals();return G};
+const skull=new THREE.Mesh(grid(ring.map((i,n)=>({f:col(P[i]),c:rc[n]})),24,(o,u)=>o.f(u),(o,u,i,v)=>mixc(o.c,base,sm(0,.5,u)).map(x=>x/255*(1-.3*sm(-.03,-.1,v.y)*sm(0,.25,u)))),
+new THREE.ShaderMaterial({side:THREE.DoubleSide,vertexShader:"attribute vec3 color;varying vec3 k;void main(){k=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:"varying vec3 k;void main(){gl_FragColor=vec4(k,1.);}"}));
+/* màu tóc: lấy phần tối phía trên trán trong ảnh, không rõ thì dùng màu mặc định */
+const top=front.p[10],chin=front.p[152],hs=[];for(let i=-3;i<=3;i++)for(const t of[.1,.15,.2,.25]){const q=px(front,top[0]+(top[0]-chin[0])*t+i*.07*(front.p[454][0]-front.p[234][0]),top[1]+(top[1]-chin[1])*t,2);if(q&&q[0]+q[1]+q[2]<270)hs.push(q)}
+const hairC=hs.length>5?hs.reduce((s,q)=>q.map((v,j)=>s[j]+v/hs.length),[0,0,0]).map((v,j)=>Math.max(v,[30,24,21][j])):null;
+const fine=[];ring.forEach((a,n)=>{const b=ring[(n+1)%ring.length];for(let t=0;t<5;t++)fine.push(P[a].map((v,j)=>v+(P[b][j]-v)*t/5))});
+const rnd=i=>{const x=Math.sin(i*127.1)*43758.5;return x-Math.floor(x)},cache={};
+const head=(female,def)=>cache[female]??=(()=>{const G=new THREE.Group();G.add(new THREE.Mesh(g,faceMat),skull.clone());
+const hc=new THREE.Color(hairC?hex(hairC):def),hm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,side:THREE.DoubleSide});
+const st=i=>{const m=.8+.45*rnd(i);return[hc.r*m,hc.g*m,hc.b*m]};
+const U=female?[[0,0],[52,0],[80,.05],[100,.13],[125,.42],[180,.66]]:[[0,0],[50,0],[74,.05],[88,.2],[100,.33],[130,.5],[180,.66]],TH=female?.012:.01;
+const cols=fine.map(p=>({f:col(p),s:lut(U,Math.abs(Math.atan2(p[0],p[1]+.008))*180/Math.PI)}));
+G.add(new THREE.Mesh(grid(cols,30,(o,u)=>{const q=o.s+(1-o.s)*u;return o.f(q,.0012+TH*sm(0,.16,q-o.s))},(o,u,i)=>st(i)),hm));
+if(female){/* tóc dài phía sau, hai mép cuộn vào trong */
+const n=96,cs=[];for(let i=0;i<=n;i++)cs.push(i/n*2-1);const M=24,p=[],c=[],ix=[];
+cs.forEach((a,i)=>{const th=a*1.95,cu=1-.22*Math.abs(a)**10;for(let j=0;j<=M;j++){const v=j/M,yy=.045-v*.27+.02*v*a*a,r=(1-.06*v+.05*Math.sin(v*3))*cu;p.push(Math.sin(th)*(E[0]+TH*.75)*r,yy,C.z-Math.cos(th)*(E[2]+TH*.75-.012*v)*r);c.push(...st(i+500))}});
+for(let i=0;i<n;i++)for(let j=0;j<M;j++){const a=i*(M+1)+j,b=a+M+1;ix.push(a,a+1,b,b,a+1,b+1)}
+const H=new THREE.BufferGeometry();attr(H,"position",p,3);attr(H,"color",c,3);H.setIndex(ix);H.computeVertexNormals();G.add(new THREE.Mesh(H,hm))}
+else for(const x of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(1,24,24),mat(hex(base)));e.position.set(x*(E[0]+.001),P[234][1]-.004,EARZ-.017);e.scale.set(.008,.029,.016);e.rotation.y=x*.35;G.add(e)}
+return G})();
+return{head,skin:hex(base),fit,phs}}
+/* kiểm chứng: chiếu mô hình 3D ngược lại lên từng ảnh gốc */
+const MID=[10,151,9,8,168,6,197,195,5,4,1,19,94,2,164,0,13,14,17,18,200,199,175,152],JAW=[234,93,132,58,172,136,150,149,176,148,152,377,400,378,379,365,397,288,361,323,454];
+function dots(phs,fit){const c=$("fdots"),H=300,ws=phs.map(q=>{const y=q.L.map(a=>a.y*q.c.height),x=q.L.map(a=>a.x*q.c.width),y0=Math.min(...y),y1=Math.max(...y),x0=Math.min(...x),x1=Math.max(...x),k=H/((y1-y0)*1.25);return{k,x:x0-(x1-x0)*.12,y:y0-(y1-y0)*.125,w:Math.round((x1-x0)*1.24*k)}});
+c.width=ws.reduce((t,w)=>t+w.w+6,0);c.height=H;const g=c.getContext("2d");let X=0;ws.forEach((w,v)=>{g.save();g.beginPath();g.rect(X,0,w.w,H);g.clip();g.translate(X,0);g.scale(w.k,w.k);g.translate(-w.x,-w.y);g.drawImage(phs[v].c,0,0);g.lineWidth=1.6/w.k;g.strokeStyle="#fde047";
+for(const L of[MID,JAW]){g.beginPath();let on=false;for(const i of L){if(L==JAW&&fit.vis[v][i]<.12){on=false;continue}const p=fit.project(v,fit.X[i]);on?g.lineTo(...p):g.moveTo(...p);on=true}g.stroke()}g.restore();X+=w.w+6});c.style.display="block";c.style.width="100%"}
+function look3(){if(close){const b=body(),y=headY||1.62;cam.position.set(0,y,1.05);cam.lookAt(0,y-.01,0)}else{cam.position.set(0,1.1,4.1);cam.lookAt(0,.92,0)}$("fzoom").textContent=close?"Xem toàn thân":"Xem gần mặt"}
+const row=document.querySelector("[data-r]").parentNode,zb=document.createElement("button");zb.id="fzoom";row.style.flexWrap="wrap";row.appendChild(zb);
+let shots=null;const wearFace=()=>{myFace=build(shots.front,shots.sides);SKIN=myFace.skin;update()};
+zb.onclick=()=>{close=!close;look3()};look3();
+$("fclr").onclick=()=>{myFace=null;shots=null;SKIN=SKIN0;close=false;look3();for(const i of["f0","f1","f2"])$(i).value="";$("fdots").style.display="none";$("fmsg").textContent="";update()};
 $("fgo").onclick=async()=>{const say=t=>$("fmsg").textContent=t,files=["f0","f1","f2"].map(i=>$(i).files[0]);
 if(!files[0])return say("Hãy chọn ảnh chính diện trước.");
 $("fgo").disabled=true;say("Đang tải bộ nhận diện (lần đầu hơi lâu)…");
@@ -87,8 +181,9 @@ for(let n=1;n<3;n++){if(!files[n])continue;const s=await read(files[n]);
 if(!s){notes.push("ảnh "+(n+1)+" không nhận ra mặt, đã bỏ qua");continue}
 if(Math.abs(s.turn)<.08){notes.push("ảnh "+(n+1)+" gần như chính diện, đã bỏ qua");continue}
 const side=s.turn>0?"neg":"pos";if(sides[side]){notes.push("hai ảnh nghiêng cùng một bên, chỉ dùng một ảnh");continue}sides[side]=s}
-myFace=build(front,sides);dots(front);close=true;update();look3();
-say("Xong: dùng "+(1+Object.keys(sides).length)+" ảnh, "+front.L.length+" điểm."+(notes.length?" Lưu ý: "+notes.join("; ")+".":""))}
+shots={front,sides};say("Đang đo hình khối từ "+(1+Object.keys(sides).length)+" ảnh, chờ vài giây…");await new Promise(r=>setTimeout(r,60));wearFace();dots(myFace.phs,myFace.fit);close=false;look3();$("view").scrollIntoView({behavior:"smooth"});
+const got=Object.keys(sides).length;if(!got)notes.push("chưa có ảnh nghiêng nên độ cao mũi chỉ là ước đoán, hãy thêm 2 ảnh nghiêng");else{if(got<2)notes.push("mới có một ảnh nghiêng, thêm bên còn lại sẽ chính xác hơn");myFace.fit.used.forEach((u,v)=>{if(v&&u<120)notes.push("một ảnh nghiêng khớp yếu, nên chụp lại cùng ánh sáng và cùng nét mặt")});if(myFace.fit.yaw.slice(1).some(a=>Math.abs(a)>60))notes.push("ảnh nghiêng quá 60°, nên chụp khoảng 35–45°")}
+say("Xong: dùng "+(1+got)+" ảnh. Đường vàng là mô hình 3D vẽ đè lên ảnh gốc để đối chiếu."+(notes.length?" Lưu ý: "+notes.join("; ")+".":""))}
 catch(err){console.error(err);say("Không dựng được mặt: "+(err.message||err))}
 finally{$("fgo").disabled=false}};
 </script>
@@ -98,6 +193,8 @@ const rep=(a,b)=>{if(!s.includes(a))throw Error("Trang gốc đã đổi: "+a);s
 rep("Phòng thử đồ ảo · Demo Nhóm 6","Thử gắn mặt thật · Nhóm 6");
 rep('<div class="tabs" id="sexes">',g("P").innerHTML+'<div class="tabs" id="sexes">');
 rep('function face(y,female){const hair=female?"#3b241b":"#211a17";',g("H").textContent);
+rep('const SKIN="#e3b99a",','const SKIN0="#e3b99a";let SKIN=SKIN0;const ');
+rep('"#d9b99b"','SKIN');
 const end="</scr"+"ipt>";rep(end+'\n<scr'+'ipt type="module" src="cart.js',g("F").textContent+end+'\n<scr'+'ipt type="module" src="cart.js');
 document.open();document.write(s);document.close()})().catch(e=>document.body.textContent=e.message);
 </script>
