@@ -3,7 +3,7 @@
 <template id="P"><div style="border:1px dashed #9aa3b2;border-radius:10px;padding:10px;margin-bottom:8px;font-size:13px">
 <b style="font-size:14px">Khuôn mặt của bạn (thử nghiệm)</b><p style="margin:6px 0">Nhìn thẳng, xoay mặt từ từ sang một bên tới khi nghe bíp, rồi xoay sang bên kia. Lỡ tiến lùi hay rung tay một chút cũng được.</p><button id="fcam" style="background:#1f2a44;color:#fff">Quét mặt bằng camera</button> <label style="display:block;margin:8px 0">Hoặc chọn video có sẵn<input id="fvid" type="file" accept="video/*" style="width:100%;border:0;padding:4px 0"></label><details open><summary><b>Hoặc tải 3 ảnh lên</b> (kém chính xác hơn video)</summary>
 <div style="margin:6px 0">1. Ảnh chính diện (bắt buộc)<input id="f0" type="file" accept="image/*" style="width:100%;border:0;padding:4px 0"></div>
-<div style="margin:6px 0">2. Ảnh nghiêng một bên<input id="f1" type="file" accept="image/*" style="width:100%;border:0;padding:4px 0"></div>
+<div style="margin:6px 0">2. Ảnh nghiêng một bên (xoay khoảng 45 độ)<input id="f1" type="file" accept="image/*" style="width:100%;border:0;padding:4px 0"></div>
 <div style="margin:6px 0">3. Ảnh nghiêng bên còn lại<input id="f2" type="file" accept="image/*" style="width:100%;border:0;padding:4px 0"></div>
 <button id="fgo">Dựng mặt từ ảnh</button></details><button id="fclr">Bỏ mặt</button>
 <p id="fmsg" style="margin:6px 0;color:#1f2a44"></p>
@@ -180,8 +180,8 @@ for(let n=1;n<3;n++){if(!files[n])continue;const s=await read(files[n]);
 if(!s){notes.push("ảnh "+(n+1)+" không nhận ra mặt, đã bỏ qua");continue}
 if(Math.abs(s.turn)<.08){notes.push("ảnh "+(n+1)+" gần như chính diện, đã bỏ qua");continue}
 const side=s.turn>0?"neg":"pos";if(sides[side]){notes.push("hai ảnh nghiêng cùng một bên, chỉ dùng một ảnh");continue}sides[side]=s}
-shots={front,sides};say("Đang đo hình khối từ "+(1+Object.keys(sides).length)+" ảnh, chờ vài giây…");await new Promise(r=>setTimeout(r,60));wearFace();showFit();close=false;look3();$("view").scrollIntoView({behavior:"smooth"});
-const got=Object.keys(sides).filter(k=>k!="extra").length;if(!got)notes.push("chưa có ảnh nghiêng nên độ cao mũi chỉ là ước đoán, hãy thêm 2 ảnh nghiêng");else{if(got<2)notes.push("mới có một ảnh nghiêng, thêm bên còn lại sẽ chính xác hơn");myFace.fit.used.forEach((u,v)=>{if(v&&u<120)notes.push("một ảnh nghiêng khớp yếu, nên chụp lại cùng ánh sáng và cùng nét mặt")});if(myFace.fit.yaw.slice(1).some(a=>Math.abs(a)>50))notes.push("ảnh nghiêng quay hơi nhiều nên mũi đo kém chính xác, nên chụp khoảng 30–45°")}
+const got=Object.keys(sides).length,wait=n=>say("Đang đo hình khối từ "+(1+got)+" ảnh… "+n+"%");wait(0);await new Promise(r=>setTimeout(r,60));if(got){let n=0;await photoFit(front,sides,async()=>{n++;wait(Math.min(99,Math.round(n/(got*3+6)*100)));await new Promise(r=>setTimeout(r))})}shots={front,sides};wearFace();showFit();close=false;look3();$("view").scrollIntoView({behavior:"smooth"});
+if(!got)notes.push("chưa có ảnh nghiêng nên độ cao mũi chỉ là ước đoán, hãy thêm 2 ảnh nghiêng");else if(sides.miss==got)notes.push("ảnh nghiêng không khớp với ảnh chính diện nên độ cao mũi chỉ là ước đoán, hãy chụp lại cả 3 ảnh cùng lúc, cùng chỗ, cùng nét mặt");else{if(sides.miss)notes.push("một ảnh nghiêng không khớp nên đã bỏ qua");if(got<2)notes.push("mới có một ảnh nghiêng, thêm bên còn lại sẽ chính xác hơn");myFace.fit.used.forEach((u,v)=>{if(v&&u<120)notes.push("một ảnh nghiêng khớp yếu, nên chụp lại cùng ánh sáng và cùng nét mặt")});if(myFace.fit.noseBy=="uoc")notes.push("ảnh nghiêng quay còn ít, xoay mặt thêm tới khi gần khuất mắt bên kia thì sống mũi chính xác hơn")}
 say("Xong: dùng "+(1+got)+" ảnh. Đường vàng là mô hình 3D vẽ đè lên ảnh gốc để đối chiếu."+(notes.length?" Lưu ý: "+notes.join("; ")+".":""))}
 catch(err){console.error(err);say("Không dựng được mặt: "+(err.message||err))}
 finally{$("fgo").disabled=false}};
