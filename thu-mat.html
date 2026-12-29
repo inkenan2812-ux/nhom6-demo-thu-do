@@ -1,14 +1,14 @@
 <!DOCTYPE html><meta charset="utf-8"><title>Thử gắn mặt thật · Nhóm 6</title>
 <body>Đang tải…
 <template id="P"><div style="border:1px dashed #9aa3b2;border-radius:10px;padding:10px;margin-bottom:8px;font-size:13px">
-<b style="font-size:14px">Khuôn mặt của bạn (thử nghiệm)</b>
+<b style="font-size:14px">Khuôn mặt của bạn (thử nghiệm)</b><p style="margin:6px 0">Quay một vòng mặt: nhìn thẳng, xoay từ từ sang một bên tới khi gần ngang hẳn, rồi xoay sang bên kia.</p><button id="fcam" style="background:#1f2a44;color:#fff">Quét mặt bằng camera</button> <label style="display:block;margin:8px 0">Hoặc chọn video có sẵn<input id="fvid" type="file" accept="video/*" style="width:100%;border:0;padding:4px 0"></label><details><summary>Dùng 3 ảnh (kém chính xác hơn)</summary>
 <div style="margin:6px 0">1. Ảnh chính diện (bắt buộc)<input id="f0" type="file" accept="image/*" style="width:100%;border:0;padding:4px 0"></div>
 <div style="margin:6px 0">2. Ảnh nghiêng một bên<input id="f1" type="file" accept="image/*" style="width:100%;border:0;padding:4px 0"></div>
 <div style="margin:6px 0">3. Ảnh nghiêng bên còn lại<input id="f2" type="file" accept="image/*" style="width:100%;border:0;padding:4px 0"></div>
-<button id="fgo">Dựng mặt</button> <button id="fclr">Bỏ mặt</button>
+<button id="fgo">Dựng mặt từ ảnh</button></details><button id="fclr">Bỏ mặt</button>
 <p id="fmsg" style="margin:6px 0;color:#1f2a44"></p>
-<canvas id="fdots" style="height:auto;width:130px;display:none;border-radius:6px;cursor:default"></canvas>
-<small style="display:block">Quay đầu sang mỗi bên khoảng 35–45°, vẫn thấy cả hai mắt. Cùng chỗ đứng, cùng ánh sáng, mặt không cười, không đeo kính, vén tóc. Ảnh chỉ xử lý trên máy bạn, không gửi đi đâu.</small></div></template>
+<canvas id="fdots" style="height:auto;width:130px;display:none;border-radius:6px;cursor:default"></canvas><canvas id="fprof" style="height:auto;width:100%;display:none;border-radius:6px;cursor:default;margin-top:4px"></canvas><div id="fnum" style="margin:6px 0"></div>
+<small style="display:block">Đứng trước nền trống một màu, đủ sáng, không cười, không đeo kính, vén tóc, mặt luôn nằm giữa khung. Ảnh và video chỉ xử lý trên máy bạn, không gửi đi đâu.</small></div></template>
 <script type="text/plain" id="H">function face(y,female){const hair=female?"#3b241b":"#211a17";headY=y;
 if(myFace){const m=myFace.head(female,hair);m.position.set(0,y,0);model.add(m);model.add(limb(0,y-.175,0,y-.045,.057,.047,SKIN));return}</script>
 <script type="text/plain" id="F">
@@ -100,7 +100,7 @@ const FOC=1;
 function build(front,sides){
 const T=FLlib.FaceLandmarker.FACE_LANDMARKS_TESSELATION,tri=[];
 for(let i=0;i+2<T.length;i+=3){const s=new Set([T[i].start,T[i].end,T[i+1].start,T[i+1].end,T[i+2].start,T[i+2].end]);if(s.size==3)tri.push(...s)}
-const phs=[front,sides.neg,sides.pos].filter(Boolean),fit=reconstruct(phs,tri,FOC),raw=fit.X.map(v=>v.slice());
+const phs=[front,sides.neg,sides.pos].filter(Boolean),fit=setNose(phs,reconstruct(phs,tri,FOC),tri,sides.extra),raw=fit.X.map(v=>v.slice());
 /* tròng mắt: đặt trên tia nhìn của ảnh chính diện, ngang mặt mí */
 for(const[r,c]of[[EYE_R,468],[EYE_L,473]]){const z=r.reduce((t,a)=>t+raw[a][2]/r.length,0);for(let i=c;i<c+5;i++){const f=FOC*Math.max(front.c.width,front.c.height),D=-fit.cam[0].t[2]-z;raw[i]=[(front.p[i][0]-front.c.width/2)/f*D,-(front.p[i][1]-front.c.height/2)/f*D,z+.004]}}
 let P=straighten(raw);const k=FW/(P[454][0]-P[234][0]),my=(P[10][1]+P[152][1])/2;
@@ -170,7 +170,7 @@ function look3(){if(close){const b=body(),y=headY||1.62;cam.position.set(0,y,1.0
 const row=document.querySelector("[data-r]").parentNode,zb=document.createElement("button");zb.id="fzoom";row.style.flexWrap="wrap";row.appendChild(zb);
 let shots=null;const wearFace=()=>{myFace=build(shots.front,shots.sides);SKIN=myFace.skin;update()};
 zb.onclick=()=>{close=!close;look3()};look3();
-$("fclr").onclick=()=>{myFace=null;shots=null;SKIN=SKIN0;close=false;look3();for(const i of["f0","f1","f2"])$(i).value="";$("fdots").style.display="none";$("fmsg").textContent="";update()};
+$("fclr").onclick=()=>{myFace=null;shots=null;SKIN=SKIN0;close=false;look3();for(const i of["f0","f1","f2"])$(i).value="";$("fdots").style.display=$("fprof").style.display="none";$("fnum").innerHTML="";$("fmsg").textContent="";update()};
 $("fgo").onclick=async()=>{const say=t=>$("fmsg").textContent=t,files=["f0","f1","f2"].map(i=>$(i).files[0]);
 if(!files[0])return say("Hãy chọn ảnh chính diện trước.");
 $("fgo").disabled=true;say("Đang tải bộ nhận diện (lần đầu hơi lâu)…");
@@ -181,20 +181,20 @@ for(let n=1;n<3;n++){if(!files[n])continue;const s=await read(files[n]);
 if(!s){notes.push("ảnh "+(n+1)+" không nhận ra mặt, đã bỏ qua");continue}
 if(Math.abs(s.turn)<.08){notes.push("ảnh "+(n+1)+" gần như chính diện, đã bỏ qua");continue}
 const side=s.turn>0?"neg":"pos";if(sides[side]){notes.push("hai ảnh nghiêng cùng một bên, chỉ dùng một ảnh");continue}sides[side]=s}
-shots={front,sides};say("Đang đo hình khối từ "+(1+Object.keys(sides).length)+" ảnh, chờ vài giây…");await new Promise(r=>setTimeout(r,60));wearFace();dots(myFace.phs,myFace.fit);close=false;look3();$("view").scrollIntoView({behavior:"smooth"});
-const got=Object.keys(sides).length;if(!got)notes.push("chưa có ảnh nghiêng nên độ cao mũi chỉ là ước đoán, hãy thêm 2 ảnh nghiêng");else{if(got<2)notes.push("mới có một ảnh nghiêng, thêm bên còn lại sẽ chính xác hơn");myFace.fit.used.forEach((u,v)=>{if(v&&u<120)notes.push("một ảnh nghiêng khớp yếu, nên chụp lại cùng ánh sáng và cùng nét mặt")});if(myFace.fit.yaw.slice(1).some(a=>Math.abs(a)>50))notes.push("ảnh nghiêng quay hơi nhiều nên mũi đo kém chính xác, nên chụp khoảng 30–45°")}
+shots={front,sides};say("Đang đo hình khối từ "+(1+Object.keys(sides).length)+" ảnh, chờ vài giây…");await new Promise(r=>setTimeout(r,60));wearFace();showFit();close=false;look3();$("view").scrollIntoView({behavior:"smooth"});
+const got=Object.keys(sides).filter(k=>k!="extra").length;if(!got)notes.push("chưa có ảnh nghiêng nên độ cao mũi chỉ là ước đoán, hãy thêm 2 ảnh nghiêng");else{if(got<2)notes.push("mới có một ảnh nghiêng, thêm bên còn lại sẽ chính xác hơn");myFace.fit.used.forEach((u,v)=>{if(v&&u<120)notes.push("một ảnh nghiêng khớp yếu, nên chụp lại cùng ánh sáng và cùng nét mặt")});if(myFace.fit.yaw.slice(1).some(a=>Math.abs(a)>50))notes.push("ảnh nghiêng quay hơi nhiều nên mũi đo kém chính xác, nên chụp khoảng 30–45°")}
 say("Xong: dùng "+(1+got)+" ảnh. Đường vàng là mô hình 3D vẽ đè lên ảnh gốc để đối chiếu."+(notes.length?" Lưu ý: "+notes.join("; ")+".":""))}
 catch(err){console.error(err);say("Không dựng được mặt: "+(err.message||err))}
 finally{$("fgo").disabled=false}};
 </script>
 <script>
-(async()=>{const g=i=>document.getElementById(i);let s=await(await fetch("index.html",{cache:"no-store"})).text();
+(async()=>{const g=i=>document.getElementById(i);let s=await(await fetch("index.html",{cache:"no-store"})).text(),q=await(await fetch("quet-mat.js",{cache:"no-store"})).text();
 const rep=(a,b)=>{if(!s.includes(a))throw Error("Trang gốc đã đổi: "+a);s=s.replace(a,()=>b)};
 rep("Phòng thử đồ ảo · Demo Nhóm 6","Thử gắn mặt thật · Nhóm 6");
 rep('<div class="tabs" id="sexes">',g("P").innerHTML+'<div class="tabs" id="sexes">');
 rep('function face(y,female){const hair=female?"#3b241b":"#211a17";',g("H").textContent);
 rep('const SKIN="#e3b99a",','const SKIN0="#e3b99a";let SKIN=SKIN0;const ');
 rep('"#d9b99b"','SKIN');
-const end="</scr"+"ipt>";rep(end+'\n<scr'+'ipt type="module" src="cart.js',g("F").textContent+end+'\n<scr'+'ipt type="module" src="cart.js');
+const end="</scr"+"ipt>";rep(end+'\n<scr'+'ipt type="module" src="cart.js',g("F").textContent+q+end+'\n<scr'+'ipt type="module" src="cart.js');
 document.open();document.write(s);document.close()})().catch(e=>document.body.textContent=e.message);
 </script>
