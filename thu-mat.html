@@ -1,14 +1,14 @@
 <!DOCTYPE html><meta charset="utf-8"><title>Thử gắn mặt thật · Nhóm 6</title>
 <body>Đang tải…
 <template id="P"><div style="border:1px dashed #9aa3b2;border-radius:10px;padding:10px;margin-bottom:8px;font-size:13px">
-<b style="font-size:14px">Khuôn mặt của bạn (thử nghiệm)</b><p style="margin:6px 0">Quay một vòng mặt: nhìn thẳng, xoay từ từ sang một bên tới khi gần ngang hẳn, rồi xoay sang bên kia.</p><button id="fcam" style="background:#1f2a44;color:#fff">Quét mặt bằng camera</button> <label style="display:block;margin:8px 0">Hoặc chọn video có sẵn<input id="fvid" type="file" accept="video/*" style="width:100%;border:0;padding:4px 0"></label><details><summary>Dùng 3 ảnh (kém chính xác hơn)</summary>
+<b style="font-size:14px">Khuôn mặt của bạn (thử nghiệm)</b><p style="margin:6px 0">Quay một vòng mặt: nhìn thẳng, xoay từ từ sang một bên tới khi gần ngang hẳn, rồi xoay sang bên kia.</p><button id="fcam" style="background:#1f2a44;color:#fff">Quét mặt bằng camera</button> <label style="display:block;margin:8px 0">Hoặc chọn video có sẵn<input id="fvid" type="file" accept="video/*" style="width:100%;border:0;padding:4px 0"></label><details open><summary><b>Hoặc tải 3 ảnh lên</b> (kém chính xác hơn video)</summary>
 <div style="margin:6px 0">1. Ảnh chính diện (bắt buộc)<input id="f0" type="file" accept="image/*" style="width:100%;border:0;padding:4px 0"></div>
 <div style="margin:6px 0">2. Ảnh nghiêng một bên<input id="f1" type="file" accept="image/*" style="width:100%;border:0;padding:4px 0"></div>
 <div style="margin:6px 0">3. Ảnh nghiêng bên còn lại<input id="f2" type="file" accept="image/*" style="width:100%;border:0;padding:4px 0"></div>
 <button id="fgo">Dựng mặt từ ảnh</button></details><button id="fclr">Bỏ mặt</button>
 <p id="fmsg" style="margin:6px 0;color:#1f2a44"></p>
 <canvas id="fdots" style="height:auto;width:130px;display:none;border-radius:6px;cursor:default"></canvas><canvas id="fprof" style="height:auto;width:100%;display:none;border-radius:6px;cursor:default;margin-top:4px"></canvas><div id="fnum" style="margin:6px 0"></div>
-<small style="display:block">Đứng trước nền trống một màu, đủ sáng, không cười, không đeo kính, vén tóc, mặt luôn nằm giữa khung. Ảnh và video chỉ xử lý trên máy bạn, không gửi đi đâu.</small></div></template>
+<small style="display:block">Đứng đâu quét cũng được, chỉ tránh có người đứng sát ngay sau mặt. Đủ sáng, không cười, không đeo kính, vén tóc, mặt luôn nằm giữa khung. Ảnh và video chỉ xử lý trên máy bạn, không gửi đi đâu.</small></div></template>
 <script type="text/plain" id="H">function face(y,female){const hair=female?"#3b241b":"#211a17";headY=y;
 if(myFace){const m=myFace.head(female,hair);m.position.set(0,y,0);model.add(m);model.add(limb(0,y-.175,0,y-.045,.057,.047,SKIN));return}</script>
 <script type="text/plain" id="F">
