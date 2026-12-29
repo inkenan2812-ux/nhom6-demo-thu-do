@@ -187,13 +187,13 @@ catch(err){console.error(err);say("Không dựng được mặt: "+(err.message|
 finally{$("fgo").disabled=false}};
 </script>
 <script>
-(async()=>{const g=i=>document.getElementById(i);let s=await(await fetch("index.html",{cache:"no-store"})).text(),q=await(await fetch("quet-mat.js",{cache:"no-store"})).text();
+(async()=>{const g=i=>document.getElementById(i);let s=await(await fetch("index.html",{cache:"no-store"})).text(),q=await(await fetch("quet-mat.js",{cache:"no-store"})).text(),n=await fetch("nguoi.js",{cache:"no-store"}).then(r=>r.ok?r.text():"").catch(()=>"");
 const rep=(a,b)=>{if(!s.includes(a))throw Error("Trang gốc đã đổi: "+a);s=s.replace(a,()=>b)};
 rep("Phòng thử đồ ảo · Demo Nhóm 6","Thử gắn mặt thật · Nhóm 6");
 rep('<div class="tabs" id="sexes">',g("P").innerHTML+'<div class="tabs" id="sexes">');
 rep('function face(y,female){const hair=female?"#3b241b":"#211a17";',g("H").textContent);
 rep('const SKIN="#e3b99a",','const SKIN0="#e3b99a";let SKIN=SKIN0;const ');
 rep('"#d9b99b"','SKIN');
-const end="</scr"+"ipt>";rep(end+'\n<scr'+'ipt type="module" src="cart.js',g("F").textContent+q+end+'\n<scr'+'ipt type="module" src="cart.js');
+const end="</scr"+"ipt>";rep(end+'\n<scr'+'ipt type="module" src="cart.js',g("F").textContent+q+n+end+'\n<scr'+'ipt type="module" src="cart.js');
 document.open();document.write(s);document.close()})().catch(e=>document.body.textContent=e.message);
 </script>
