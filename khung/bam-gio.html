@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bấm giờ chọn size · Nhóm 6</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f5f7;color:#1c2330}
+main{max-width:520px;margin:0 auto;padding:16px}h1{font-size:22px;margin:4px 0}
+.card{background:#fff;border:1px solid #d9dde5;border-radius:12px;padding:14px;margin:12px 0}
+.mut{color:#5b6474;font-size:14px}ol{margin:0;padding-left:22px}
+#t{font-size:64px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;line-height:1.1}
+button{font:inherit;min-height:48px;padding:9px 16px;border-radius:10px;border:1px solid #d9dde5;background:#fff;color:#1c2330;cursor:pointer}
+button.m{width:100%;background:#1f2a44;color:#fff;border-color:#1f2a44;font-weight:600}
+button.on{background:#1f2a44;color:#fff}button:disabled{opacity:.45}
+.r{display:flex;gap:8px;margin:8px 0}.r button{flex:1;padding:9px 4px}
+input{font:inherit;width:100%;min-height:44px;padding:6px 10px;border:1px solid #b9c0cc;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid #d9dde5;padding:7px 4px;text-align:center}th{background:#eef1f6}
+:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
+</style>
+</head>
+<body><main>
+<h1>Bấm giờ: chọn size bằng bảng size hiện tại</h1>
+<p class="mut">Cho phần 2 của mẫu A2. Đo 5 người, mỗi người một lần. Không ghi tên thật.</p>
+<div class="card"><ol>
+<li>Mở trang một chiếc áo thun của shop anh Huy (hoặc trang shop anh đồng ý cho dùng).</li>
+<li>Nói với người thử: “Bạn chọn size áo này cho mình, chọn xong thì nói size”.</li>
+<li>Người thử mở bảng size thì bấm Bắt đầu, nói ra size thì bấm Dừng. Không nhắc, không gợi ý.</li></ol></div>
+<label>Món đo<input id="mon" placeholder="ví dụ: áo thun cổ tròn, tên trang"></label>
+<div class="card"><p class="mut" style="text-align:center;margin:0">Người thử <b id="who">N1</b></p><div id="t">0,0</div>
+<p><button class="m" id="go">Bắt đầu</button></p>
+<div id="ask" hidden><p>Size người thử chọn</p><div class="r" id="sz"></div><p>Có phải hỏi thêm không?</p><div class="r" id="hoi"></div><button class="m" id="save" disabled>Lưu lượt này</button></div></div>
+<div class="card"><table><thead><tr><th>Người</th><th>Giây</th><th>Size</th><th>Hỏi thêm</th></tr></thead><tbody id="tb"></tbody></table><p id="sum"></p>
+<button class="m" id="cp">Sao chép kết quả</button><div class="r"><button id="undo">Xóa lượt cuối</button><button id="clr">Xóa hết</button></div><textarea id="out" hidden style="width:100%;height:160px;margin-top:8px"></textarea></div>
+<script>
+const $=i=>document.getElementById(i),KEY="n6-bamgio";let D=[],t0=0,run=false,cur={},iv;
+try{const o=JSON.parse(localStorage.getItem(KEY)||"{}");D=o.D||[];$("mon").value=o.mon||""}catch{}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({D,mon:$("mon").value}))}catch{}},f=x=>x.toFixed(1).replace(".",",");
+const stat=()=>{const a=D.map(d=>d.s);return a.length?`Trung bình ${f(a.reduce((x,y)=>x+y,0)/a.length)} giây (${a.length} người), nhanh nhất ${f(Math.min(...a))}, chậm nhất ${f(Math.max(...a))}.`:"Chưa có lượt nào."};
+function draw(){$("who").textContent="N"+(D.length+1);$("tb").innerHTML=D.map((d,i)=>`<tr><td>N${i+1}</td><td>${f(d.s)}</td><td>${d.z}</td><td>${d.h}</td></tr>`).join("");$("sum").textContent=stat();keep()}
+const pick=(id,L,k)=>{$(id).innerHTML="";L.forEach(x=>{const b=document.createElement("button");b.textContent=x;b.onclick=()=>{cur[k]=x;[...$(id).children].forEach(c=>c.className=c==b?"on":"");$("save").disabled=!(cur.z&&cur.h)};$(id).appendChild(b)})};
+$("go").onclick=()=>{if(!run){run=true;cur={};t0=performance.now();$("ask").hidden=true;$("go").textContent="Dừng";iv=setInterval(()=>$("t").textContent=f((performance.now()-t0)/1e3),100)}else{run=false;clearInterval(iv);cur.s=(performance.now()-t0)/1e3;$("t").textContent=f(cur.s);$("go").textContent="Đo lại lượt này";pick("sz",["S","M","L","XL","Khác"],"z");pick("hoi",["Có","Không"],"h");$("save").disabled=true;$("ask").hidden=false}};
+$("save").onclick=()=>{D.push(cur);cur={};$("ask").hidden=true;$("go").textContent="Bắt đầu";$("t").textContent="0,0";draw()};
+$("undo").onclick=()=>{D.pop();draw()};$("clr").onclick=()=>{if(confirm("Xóa hết các lượt đo?")){D=[];draw()}};$("mon").oninput=keep;
+$("cp").onclick=async()=>{const d=new Date().toLocaleDateString("vi-VN"),s=`Bấm giờ chọn size, ngày ${d}\nMón: ${$("mon").value||"(chưa ghi)"}\n`+D.map((x,i)=>`N${i+1}: ${f(x.s)} giây, size ${x.z}, hỏi thêm: ${x.h}`).join("\n")+"\n"+stat();try{await navigator.clipboard.writeText(s);$("cp").textContent="Đã sao chép"}catch{const o=$("out");o.hidden=false;o.value=s;o.select()}setTimeout(()=>$("cp").textContent="Sao chép kết quả",2000)};
+draw();
+</script></main></body></html>

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phòng thử đồ ảo · Khung V1 · Nhóm 6</title>
+<style>
+:root{--navy:#1f2a44;--ink:#1c2330;--mut:#5b6474;--line:#d9dde5;--bg:#f4f5f7;--card:#fff;--ok:#2f7d4f;--c0:#e5484d;--c1:#f59e0b;--c2:#30a46c;--c3:#3b82f6;--cx:#a3a9b5}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:84px}
+header{background:var(--navy);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+header a{color:#fff;text-decoration:none}
+header b{font-size:17px}
+header nav{display:flex;gap:14px;font-size:14px}
+header nav a{opacity:.85;padding:6px 0;white-space:nowrap}
+header nav a.on{opacity:1;border-bottom:2px solid #fff}
+#note{background:#fff7e0;border-bottom:1px solid #ecd9a0;padding:8px 16px;font-size:14px}
+main{max-width:520px;margin:0 auto;padding:16px}
+section{display:none}section.on{display:block}
+h1{font-size:22px;line-height:1.25;margin:4px 0 4px}
+h2{font-size:17px;margin:20px 0 8px}
+p{margin:6px 0}
+.mut{color:var(--mut);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+button,.btn{font:inherit;min-height:44px;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button.main,.btn.main{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600;width:100%}
+button.ok{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600;width:100%}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1}
+.f{display:grid;grid-template-columns:1fr 104px;gap:2px 12px;align-items:center;padding:10px 0;border-bottom:1px solid #eceef2}
+.f:last-child{border:0}
+.f input,.f select{font:inherit;width:100%;min-height:44px;padding:6px 8px;border:1px solid #b9c0cc;border-radius:8px;text-align:right}
+.f small{grid-column:1/3;color:var(--mut);font-size:13px}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
+.chk input{width:22px;height:22px;margin-top:2px;flex:none}
+.size{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.size button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.fit{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center}
+.fit svg{width:100%;height:auto}
+.fit ul{list-style:none;margin:0;padding:0}
+.fit li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #eceef2;font-size:15px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 5px;text-align:center}
+th{background:#eef1f6;font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+td.miss{background:#fde8e8}
+.wrap{overflow-x:auto}
+.pic{height:210px;border-radius:12px;background:#e9ecf2;display:flex;align-items:center;justify-content:center}
+#steps{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr)}
+#steps a{padding:9px 2px 12px;text-align:center;text-decoration:none;color:var(--mut);font-size:13px;line-height:1.3;border-top:3px solid transparent}
+#steps a b{display:block;font-size:15px}
+#steps a.on{color:var(--navy);border-top-color:var(--navy);font-weight:600}
+#toast{position:fixed;left:16px;right:16px;bottom:88px;max-width:488px;margin:auto;background:#111827;color:#fff;padding:12px 14px;border-radius:10px;font-size:15px;display:none}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+dt{color:var(--mut)}dd{margin:0;text-align:right;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><a href="#san-pham"><b>Phòng thử đồ</b></a><nav><a href="#shop">Trang shop</a><a href="#trang-thai">Trạng thái</a></nav></header>
+<div id="note">Khung V1 để duyệt giải pháp. Số liệu là mẫu, các nút chưa có chức năng.</div>
+<main>
+
+<section id="san-pham">
+<div class="pic"><svg viewBox="0 0 120 110" width="190" role="img" aria-label="Áo thun mẫu"><path d="M44 12 24 22 12 46l14 7 6-10v55h56V43l6 10 14-7-12-24-20-10c-6 9-26 9-32 0z" fill="#2f6fb0"/><path d="M44 12c6 9 26 9 32 0" fill="none" stroke="#fff" stroke-width="2.5"/></svg></div>
+<h1>Áo thun cổ tròn</h1>
+<p class="mut">Dáng áo: Fit · Vải co giãn nhẹ · Size S, M, L, XL</p>
+<p>Không chắc size nào vừa? Nhập số đo, xem chỗ chật, chỗ rộng rồi mới chọn.</p>
+<p><a class="btn main" href="#so-do">Thử đồ</a></p>
+<p class="mut">Nút này chỉ hiện khi có ít nhất một size đã đủ số đo bắt buộc.</p>
+</section>
+
+<section id="so-do">
+<h1>Số đo của bạn</h1>
+<p class="mut">Đơn vị cm. Tự đo bằng thước dây, không cần ảnh cơ thể.</p>
+<div class="card" id="fields"></div>
+<div class="card">
+<label class="chk"><input type="checkbox" id="luu"><span>Lưu số đo cho lần sau. Shop không xem được số đo của riêng bạn, bạn xóa được bất cứ lúc nào.</span></label>
+<p class="mut">Không đánh dấu thì vẫn thử đồ bình thường, đóng trang là số đo mất.</p>
+<div class="row"><button data-s="US-02, Sprint 3">Xóa số đo đã lưu</button></div>
+</div>
+<p><a class="btn main" href="#phong-thu">Xem độ vừa</a></p>
+</section>
+
+<section id="phong-thu">
+<h1>Áo thun cổ tròn, size <span id="sz">M</span></h1>
+<div class="size" id="sizes"></div>
+<p class="mut">XL chưa thử được vì shop chưa nhập vòng ngực của size này.</p>
+<div class="card fit">
+<svg viewBox="0 0 150 230" role="img" aria-label="Hình người tô màu độ vừa"><circle cx="75" cy="22" r="17" fill="#e8c9ad"/><rect x="67" y="36" width="16" height="14" fill="#e8c9ad"/><path d="M22 60 8 118l14 4 14-40z" fill="#e8c9ad"/><path d="M128 60l14 58-14 4-14-40z" fill="#e8c9ad"/><path data-r="vai" d="M58 48h34l36 14-8 16H30l-8-16z"/><path data-r="nguc" d="M30 78h90l-4 30H34z"/><path data-r="eo" d="M34 108h82l-3 28H37z"/><path data-r="hong" d="M37 136h76l4 28H33z"/><path d="M40 164h32l-3 60H48zM78 164h32l-8 60H81z" fill="#4b4f5c"/><path data-r="dai" d="M136 52h5v112h-5z"/></svg>
+<ul id="regions"></ul>
+</div>
+<div class="card">
+<h2 style="margin-top:0">Gợi ý của AI Agent</h2>
+<p><b>Size chính: M</b> · Size thay thế: L</p>
+<p>M vừa ở vai, ngực và eo, hơi chật ở hông. L vừa ở hông nhưng rộng ở vai và eo. Chưa so được chiều dài vì bạn chưa nhập dài thân.</p>
+<p class="mut">Agent chỉ gợi ý. Size chỉ vào giỏ khi bạn bấm xác nhận.</p>
+<button class="ok" data-s="US-05, Sprint 4">Xác nhận size M</button>
+<p class="row"><button data-s="US-05, Sprint 4">Chọn size khác</button><button data-s="US-05, Sprint 4">Bỏ qua gợi ý</button></p>
+</div>
+<div class="card">
+<h2 style="margin-top:0">Xem trên mẫu 3D</h2>
+<p class="mut">Đang mở ở trang riêng, ghép vào đây ở Sprint 5.</p>
+<p class="row"><a class="btn" href="https://inkenan2812-ux.github.io/nhom6-demo-thu-do/thu-mat.html">Mở mẫu 3D</a><a class="btn" href="#quet-mat">Gắn mặt của tôi</a></p>
+</div>
+</section>
+
+<section id="quet-mat">
+<h1>Gắn mặt của bạn lên mẫu</h1>
+<p>Không bắt buộc. Bỏ qua thì vẫn thử đồ và nhận gợi ý size như thường.</p>
+<div class="card">
+<ol style="margin:0;padding-left:22px"><li>Nhìn thẳng vào camera.</li><li>Quay mặt từ từ sang một bên tới khi nghe bíp.</li><li>Quay sang bên còn lại.</li></ol>
+</div>
+<div class="card">
+<label class="chk"><input type="checkbox" id="dongy"><span>Tôi đồng ý dùng camera để dựng khuôn mặt 3D ngay trên máy này.</span></label>
+<p class="mut">Ảnh và video không gửi lên máy chủ, không lưu lại. Đóng trang là mất. Khuôn mặt không dùng để tính size.</p>
+</div>
+<p><a class="btn main" id="moquet" aria-disabled="true">Mở phần quét mặt</a></p>
+<p><a class="btn" style="width:100%" href="#phong-thu">Bỏ qua, quay lại phòng thử</a></p>
+</section>
+
+<section id="shop">
+<h1>Trang shop</h1>
+<div class="card">
+<h2 style="margin-top:0">Đăng nhập</h2>
+<div class="f"><label for="em">Email</label><input id="em" type="email" style="text-align:left" autocomplete="off"></div>
+<div class="f"><label for="mk">Mật khẩu</label><input id="mk" type="password" style="text-align:left" autocomplete="off" disabled></div>
+<p><button class="main" data-s="US-19, Sprint 3">Đăng nhập</button></p>
+</div>
+<h2>Bảng số đo: Áo thun cổ tròn</h2>
+<div class="wrap"><table><thead><tr><th>Size</th><th>Vai *</th><th>Ngực *</th><th>Dài áo *</th><th>Eo</th><th>Hông</th></tr></thead><tbody id="tb"></tbody></table></div>
+<p class="mut">* Bắt buộc. Size thiếu một ô bắt buộc thì size đó chưa thử được. Không size nào đủ thì trang sản phẩm không hiện nút Thử đồ. Thiếu eo hoặc hông thì vùng đó hiện màu xám.</p>
+<div class="card">
+<div class="f"><label for="dang">Dáng áo</label><select id="dang"><option>Fit</option><option>Boxy</option><option>Oversize</option></select><small>Mỗi sản phẩm có một dáng áo do shop khai, khác với gu mặc của khách.</small></div>
+<p><button class="main" data-s="US-01, Sprint 3">Lưu bảng số đo</button></p>
+</div>
+</section>
+
+<section id="trang-thai">
+<h1>Trạng thái khung ứng dụng</h1>
+<div class="card"><dl id="st"></dl></div>
+<h2>Phần nào làm khi nào</h2>
+<div class="wrap"><table><thead><tr><th>Phần</th><th>Story</th><th>Sprint</th></tr></thead><tbody id="plan"></tbody></table></div>
+</section>
+</main>
+<nav id="steps" aria-label="Các bước thử đồ"></nav>
+<div id="toast" role="status"></div>
+<script>
+const $=i=>document.getElementById(i);
+const STEP=[["san-pham","Sản phẩm"],["so-do","Số đo"],["phong-thu","Độ vừa"],["quet-mat","Gắn mặt"]];
+$("steps").innerHTML=STEP.map(([k,t],i)=>`<a href="#${k}" data-k="${k}"><b>${i+1}</b>${t}</a>`).join("");
+function go(){const k=location.hash.slice(1)||"san-pham",ok=$(k)?.tagName=="SECTION"?k:"san-pham";document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==ok));document.querySelectorAll("#steps a,header nav a").forEach(a=>a.classList.toggle("on",a.hash=="#"+ok));scrollTo(0,0)}
+addEventListener("hashchange",go);
+const F=[["Chiều cao","130–210",170],["Vòng ngực","60–150",94,"Vòng quanh chỗ nở nhất của ngực, thước nằm ngang."],["Vòng eo","50–150",84,"Vòng quanh chỗ nhỏ nhất của bụng, không hóp bụng."],["Vòng hông","60–160",97,"Vòng quanh chỗ nở nhất của mông."],["Rộng vai","30–60",43,"Từ mỏm vai trái sang mỏm vai phải, đo phía sau."],["Dài thân (không bắt buộc)","45–90","","Từ đốt xương cổ sau xuống ngang hông. Để trống thì không tính được chiều dài áo."]];
+$("fields").innerHTML=F.map(([n,r,v,h],i)=>`<div class="f"><label for="f${i}">${n}</label><input id="f${i}" inputmode="numeric" value="${v}" placeholder="cm"><small>${h?h+" ":""}Khoảng hợp lệ ${r} cm.</small></div>`).join("");
+const LV={0:["Chật","--c0"],1:["Hơi chật","--c1"],2:["Vừa","--c2"],3:["Rộng","--c3"],x:["Không đủ dữ liệu","--cx"]},NM={vai:"Vai",nguc:"Ngực",eo:"Eo",hong:"Hông",dai:"Chiều dài"};
+/* mức đã tính sẵn từ bảng số đo mẫu theo Phụ lục C của A8, dáng Fit */const SAMPLE={S:[2,1,2,0],M:[2,2,2,1],L:[3,2,3,2]};
+function size(k){$("sz").textContent=k;$("sizes").innerHTML=["S","M","L","XL"].map(s=>`<button class="${s==k?"on":""}" ${SAMPLE[s]?`onclick="size('${s}')"`:"disabled"}>${s}</button>`).join("");const v=[...SAMPLE[k],"x"];$("regions").innerHTML=Object.keys(NM).map((r,i)=>{const[t,c]=LV[v[i]];document.querySelector(`[data-r=${r}]`).style.fill=`var(${c})`;return`<li><span><span class="dot" style="background:var(${c})"></span>${NM[r]}</span><b>${t}</b></li>`}).join("")}
+size("M");
+$("tb").innerHTML=[["S",42,92,66,90,92],["M",44,96,68,94,96],["L",46,100,70,98,100],["XL",48,"",72,102,104]].map(r=>"<tr>"+r.map((c,i)=>i==2&&c===""?'<td class="miss">thiếu</td>':`<td>${c===""?"–":c}</td>`).join("")+"</tr>").join("");
+let tm;const toast=t=>{$("toast").textContent=t;$("toast").style.display="block";clearTimeout(tm);tm=setTimeout(()=>$("toast").style.display="none",3200)};
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>toast("Chưa có chức năng. Dự kiến làm ở "+b.dataset.s+"."));
+$("dongy").onchange=e=>{const a=$("moquet");if(e.target.checked){a.href="https://inkenan2812-ux.github.io/nhom6-demo-thu-do/thu-mat.html";a.removeAttribute("aria-disabled")}else{a.removeAttribute("href");a.setAttribute("aria-disabled","true")}};
+$("moquet").onclick=()=>{if(!$("dongy").checked)toast("Hãy đánh dấu đồng ý trước.")};
+$("plan").innerHTML=[["Khung ứng dụng, đăng nhập shop","US-19","S2–S3"],["Số đo sản phẩm, số đo khách","US-01, US-02","S3"],["Tính độ vừa, heatmap 2D","US-03, US-04","S3"],["Agent gợi ý size, xác nhận","US-05","S4"],["Gắn vào web bán hàng","US-15","S4"],["Xem, sửa hồ sơ; quản trị","US-09, US-29","S4"],["Mẫu 3D","US-06, US-16, US-07, US-08","S4–S5"],["Quét mặt","US-28","S5"]].map(r=>"<tr>"+r.map(c=>"<td>"+c+"</td>").join("")+"</tr>").join("");
+const gl=(()=>{try{return!!document.createElement("canvas").getContext("webgl2")}catch{return false}})();
+const st=o=>$("st").innerHTML=Object.entries(o).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("");
+const base={"Môi trường":"staging","Bề rộng màn hình":innerWidth+" px","Chạy được 3D":gl?"có":"không, sẽ dùng hình 2D","Có camera API":navigator.mediaDevices?"có":"không","Máy chủ API":"chưa có, làm ở Sprint 3","Dịch vụ AI":"chưa nối, làm ở Sprint 4"};
+st(base);fetch("api/version.json",{cache:"no-store"}).then(r=>r.json()).then(v=>st({"Phiên bản":v.version,"Mã bản dựng":v.commit,"Ngày dựng":v.builtAt,...base})).catch(()=>st({"Phiên bản":"xem trước",...base}));
+go();
+</script>
+</body>
+</html>
